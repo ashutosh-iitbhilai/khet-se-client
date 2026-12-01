@@ -12,7 +12,7 @@ import { authService } from '@/services/auth.service';
 import type { User } from '@/types';
 import { normalizePhone } from './schemas';
 
-type Step = { at: 'phone' } | { at: 'code'; sentTo: string; length: number } | { at: 'signup'; signupToken: string };
+type Step = { at: 'phone' } | { at: 'code'; sentTo: string; length: number; devCode?: string } | { at: 'signup'; signupToken: string };
 
 const ROLES = [
   { value: 'customer' as const, label: 'Buy produce', hint: 'Order from farms near you', icon: ShoppingBasket },
@@ -51,7 +51,7 @@ export function OtpLoginForm({ onSignedIn }: { onSignedIn: (user: User) => void 
     setBusy(true);
     try {
       const r = await authService.otpRequest(digits);
-      setStep({ at: 'code', sentTo: r.sentTo, length: r.length });
+      setStep({ at: 'code', sentTo: r.sentTo, length: r.length, devCode: r.devCode });
       setCode('');
       setResendIn(r.resendInSeconds);
       setTimeout(() => codeRef.current?.focus(), 0);
@@ -166,6 +166,11 @@ export function OtpLoginForm({ onSignedIn }: { onSignedIn: (user: User) => void 
 
       {step.at === 'code' && (
         <>
+          {step.devCode && (
+            <Alert tone="success">
+              Development mode: SMS is not set up, so no message was sent. Your code is <strong className="tracking-widest">{step.devCode}</strong>
+            </Alert>
+          )}
           <div className="-mt-3 flex items-center justify-between text-sm">
             <span className="text-soil-muted">Code sent to {step.sentTo}</span>
             <button

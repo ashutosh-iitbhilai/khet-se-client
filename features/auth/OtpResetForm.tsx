@@ -10,7 +10,7 @@ import { authService } from '@/services/auth.service';
 import type { User } from '@/types';
 import { normalizePhone, resetPasswordSchema } from './schemas';
 
-type Step = { at: 'phone' } | { at: 'code'; sentTo: string };
+type Step = { at: 'phone' } | { at: 'code'; sentTo: string; devCode?: string };
 
 const message = (err: unknown) => (err instanceof ApiError ? err.message : 'Something went wrong. Please try again.');
 
@@ -48,7 +48,7 @@ export function OtpResetForm({ onDone }: { onDone: (user: User) => void }) {
     setBusy(true);
     try {
       const r = await authService.otpResetRequest(digits);
-      setStep({ at: 'code', sentTo: r.sentTo });
+      setStep({ at: 'code', sentTo: r.sentTo, devCode: r.devCode });
       setCode('');
       setResendIn(r.resendInSeconds);
       setTimeout(() => codeRef.current?.focus(), 0);
@@ -108,6 +108,11 @@ export function OtpResetForm({ onDone }: { onDone: (user: User) => void }) {
 
       {step.at === 'code' && (
         <>
+          {step.devCode && (
+            <Alert tone="success">
+              Development mode: SMS is not set up, so no message was sent. Your code is <strong className="tracking-widest">{step.devCode}</strong>
+            </Alert>
+          )}
           <div className="-mt-3 flex items-center justify-between text-sm">
             <span className="text-soil-muted">If this number has an account, a code was sent to {step.sentTo}</span>
             <button
