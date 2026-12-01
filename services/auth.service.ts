@@ -31,6 +31,9 @@ export const authService = {
     api<AuthResponse | { needsSignup: true; signupToken: string; phone: string }>('/auth/otp/verify', { method: 'POST', body: { phone, code } }),
   otpSignup: (body: { signupToken: string; name: string; role: 'customer' | 'farmer'; email?: string }) =>
     api<AuthResponse>('/auth/otp/signup', { method: 'POST', body }),
+  otpResetRequest: (phone: string) =>
+    api<{ sentTo: string; expiresInSeconds: number; resendInSeconds: number; length: number }>('/auth/otp/reset/request', { method: 'POST', body: { phone } }),
+  otpReset: (phone: string, code: string, password: string) => api<AuthResponse>('/auth/otp/reset', { method: 'POST', body: { phone, code, password } }),
   forgotPassword: (identifier: string) => api<{ message: string }>('/auth/forgot-password', { method: 'POST', body: { identifier } }),
   resetPassword: (token: string, password: string) =>
     api<{ message: string }>('/auth/reset-password', { method: 'POST', body: { token, password } }),
