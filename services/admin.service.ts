@@ -78,6 +78,8 @@ export const adminService = {
   overview: () => api<AdminOverview>('/admin/overview'),
   users: (query: Q) => apiPage<AdminUserRow>('/admin/users', { query }),
   user: (id: string) => api<{ user: AdminUserDetail }>(`/admin/users/${id}`),
+  createUser: (body: { name: string; email: string; phone: string; role: 'customer' | 'farmer' }) =>
+    api<{ user: { id: string; name: string; email: string; phone: string; role: UserRole }; welcomeEmailSent: boolean }>('/admin/users', { method: 'POST', body }),
   setStatus: (id: string, status: 'active' | 'suspended', reason: string) => api(`/admin/users/${id}/status`, { method: 'PATCH', body: { status, reason } }),
   verification: (kind: 'all' | 'profile' | 'organic', page = 1) => apiPage<VerificationItem>('/admin/verification', { query: { kind, page, limit: 20 } }),
   decide: (farmerId: string, body: { profile?: 'verified' | 'rejected'; organic?: 'verified' | 'rejected'; note?: string }) =>

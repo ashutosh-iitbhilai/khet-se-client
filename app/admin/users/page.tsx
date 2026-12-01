@@ -1,8 +1,9 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
-import { Search, Users } from 'lucide-react';
+import { Search, UserPlus, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -45,7 +46,17 @@ function Users_() {
 
   return (
     <>
-      <PageHeader title="People" description="Customers, farmers, delivery partners and admins. Search by name, mobile number or email." />
+      <PageHeader
+        title="People"
+        description="Customers, farmers and admins. Search by name, mobile number or email."
+        action={
+          <Button asChild>
+            <Link href="/admin/users/new">
+              <UserPlus /> New account
+            </Link>
+          </Button>
+        }
+      />
       <form
         className="mb-4 flex gap-2"
         onSubmit={(e) => {
