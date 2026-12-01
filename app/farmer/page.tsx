@@ -103,6 +103,38 @@ export default function FarmerOverviewPage() {
             </section>
           )}
 
+          {(!!data.listings.needsAttention || !!data.listings.inReview || !!data.expiringSoon?.length) && (
+            <section className="grid gap-px border border-line bg-line sm:grid-cols-3">
+              {!!data.listings.needsAttention && (
+                <Link href="/farmer/products?status=attention" className="bg-white p-4 hover:bg-cream">
+                  <p className="text-2xl font-semibold text-danger">{data.listings.needsAttention}</p>
+                  <p className="text-sm">{data.listings.needsAttention === 1 ? 'product needs' : 'products need'} your attention</p>
+                </Link>
+              )}
+              {!!data.listings.inReview && (
+                <Link href="/farmer/products?status=review" className="bg-white p-4 hover:bg-cream">
+                  <p className="text-2xl font-semibold">{data.listings.inReview}</p>
+                  <p className="text-sm">waiting for a quality check</p>
+                </Link>
+              )}
+              {!!data.expiringSoon?.length && (
+                <div className="bg-white p-4">
+                  <p className="text-2xl font-semibold text-turmeric">{data.expiringSoon.length}</p>
+                  <p className="text-sm">harvest{data.expiringSoon.length === 1 ? '' : 's'} leaving sale within 2 days</p>
+                  <ul className="mt-2 space-y-0.5 text-xs text-soil-muted">
+                    {data.expiringSoon.slice(0, 3).map((b) => (
+                      <li key={b.code}>
+                        <Link href={`/farmer/products/${b.listing}`} className="hover:text-leaf">
+                          {b.product} · {b.code}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </section>
+          )}
+
           {data.orders.pending > 0 && (
             <Link href="/farmer/orders" className="flex items-center justify-between gap-4 border border-leaf bg-sprout px-5 py-4 hover:bg-sprout/70">
               <span className="flex items-center gap-3">

@@ -134,6 +134,7 @@ export function ListingDetailView({ item }: { item: ListingDetail }) {
                 {item.packaging && <Fact icon={Package} label="Packaging" value={item.packaging} />}
               </>
             )}
+            {item.batchCode && <Fact icon={Package} label="Harvest batch" value={item.batchCode} />}
             <Fact icon={Scale} label="Smallest order" value={`${item.minOrderQty} ${UNIT_LABELS[item.unit]}`} />
             <Fact
               icon={Package}

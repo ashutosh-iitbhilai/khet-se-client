@@ -14,6 +14,7 @@ export function areasChangedBy(path: string): Area[] {
   if (path.startsWith('/orders') || path.startsWith('/payments')) return ['orders', 'farmer', 'delivery', 'inventory', 'market', 'admin'];
   if (path.startsWith('/delivery')) return ['delivery', 'orders', 'farmer', 'admin'];
   if (path.startsWith('/inventory')) return ['inventory', 'farmer', 'market', 'admin'];
+  if (path.startsWith('/listings') || path.startsWith('/batches')) return ['inventory', 'farmer', 'market', 'admin'];
   if (path.startsWith('/farms') || path.startsWith('/farmers')) return ['farmer', 'market', 'admin'];
   // Onboarding and certificates change what the farmer sees and whether their produce is live.
   if (path.startsWith('/onboarding') || path.startsWith('/certificates')) return ['farmer', 'market', 'admin'];

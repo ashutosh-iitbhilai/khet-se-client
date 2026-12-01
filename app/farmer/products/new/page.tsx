@@ -19,7 +19,7 @@ export default function AddProductPage() {
 
   const { data, error, loading, reload } = useFetch(['inventory', 'new-listing-context'], async () => {
     const [me, listings] = await Promise.all([farmerService.me(), inventoryService.mine({ limit: 50 })]);
-    return { farms: me.farms, listings: listings.items };
+    return { farms: me.farms, listings: listings.items, organicAllowed: me.farmer.organicCertification?.status === 'verified' };
   });
 
   const listedIds = useMemo(
@@ -75,7 +75,9 @@ export default function AddProductPage() {
           <ListingForm
             product={picked}
             farms={data.farms}
+            organicAllowed={data.organicAllowed}
             onSaved={() => router.push('/farmer/products?added=1')}
+            onDraftSaved={(id) => router.push(`/farmer/products/${id}`)}
             onCancel={() => setPicked(null)}
           />
         </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -14,6 +14,8 @@ import { Switch } from '@/components/ui/switch';
 import { SafeImage } from '@/components/ui/safe-image';
 import { applyServerErrors } from '@/features/auth/applyServerErrors';
 import { inventoryService, type ListingPayload } from '@/services/farmer.service';
+import { listingService } from '@/services/listing.service';
+import { ImageListInput } from '@/features/farmer/ImageListInput';
 import { todayInput, toDateInput, UNIT_LABELS } from '@/lib/labels';
 import { formatINR } from '@/lib/utils';
 import { UNITS, type Farm, type InventoryItem, type Product, type ProductType } from '@/types';
@@ -39,11 +41,13 @@ const baseSchema = z.object({
 type Values = z.infer<typeof baseSchema>;
 
 /** Same fresh/dry rules as the API, so farmers get instant feedback. */
-function schemaFor(type: ProductType, needsFarm: boolean) {
+function schemaFor(type: ProductType, needsFarm: boolean, editing: boolean) {
   return baseSchema.superRefine((v, ctx) => {
     const today = todayInput();
     if (needsFarm && !v.farm) ctx.addIssue({ code: 'custom', path: ['farm'], message: 'Choose a farm' });
-    if (type === 'fresh') {
+    if (editing) {
+      // Harvest dates belong to batches once the listing exists.
+    } else if (type === 'fresh') {
       if (!v.harvestDate) ctx.addIssue({ code: 'custom', path: ['harvestDate'], message: 'When was it harvested?' });
       else if (v.harvestDate > today) ctx.addIssue({ code: 'custom', path: ['harvestDate'], message: 'Cannot be in the future' });
     } else {
@@ -65,10 +69,14 @@ interface ListingFormProps {
   /** When editing an existing listing. */
   item?: InventoryItem;
   onSaved: (item: InventoryItem) => void;
+  /** Called with the new listing id after "Save as draft". */
+  onDraftSaved?: (id: string) => void;
   onCancel?: () => void;
+  /** The farmer has a verified organic certificate. */
+  organicAllowed?: boolean;
 }
 
-export function ListingForm({ product, farms, item, onSaved, onCancel }: ListingFormProps) {
+export function ListingForm({ product, farms, item, onSaved, onDraftSaved, onCancel, organicAllowed = false }: ListingFormProps) {
   const [formError, setFormError] = useState<string | null>(null);
   const isFresh = product.type === 'fresh';
   const needsFarm = !item && farms.length > 1;
@@ -79,9 +87,10 @@ export function ListingForm({ product, farms, item, onSaved, onCancel }: Listing
     handleSubmit,
     watch,
     setError,
-    formState: { errors, isSubmitting, isDirty },
+    formState: { errors, isSubmitting, isDirty, dirtyFields },
+    reset,
   } = useForm<Values>({
-    resolver: zodResolver(schemaFor(product.type, needsFarm)),
+    resolver: zodResolver(schemaFor(product.type, needsFarm, !!item)),
     defaultValues: {
       farm: item ? '' : farms.length === 1 ? farms[0].id : '',
       price: item?.price ?? ('' as unknown as number),
@@ -95,12 +104,51 @@ export function ListingForm({ product, farms, item, onSaved, onCancel }: Listing
       packaging: item?.packaging ?? '',
       description: item?.description ?? '',
       images: item?.images ?? [],
-      organicClaim: item?.organicClaim ?? true,
+      organicClaim: item?.organicClaim ?? false,
       isActive: item?.isActive ?? true,
     },
   });
 
+  // Show fresh server values (e.g. stock after a new harvest) unless the farmer is mid-edit.
+  useEffect(() => {
+    if (!item || isDirty) return;
+    reset({
+      farm: '', price: item.price, unit: item.unit, packSizeGrams: item.packSizeGrams ?? '', quantityAvailable: item.quantityAvailable,
+      minOrderQty: item.minOrderQty, harvestDate: toDateInput(item.harvestDate), processedDate: toDateInput(item.processedDate),
+      expiryDate: toDateInput(item.expiryDate), packaging: item.packaging ?? '', description: item.description ?? '', images: item.images ?? [],
+      organicClaim: item.organicClaim, isActive: item.isActive,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item?.updatedAt, item?.quantityAvailable]);
+
   const unit = watch('unit');
+  const [drafting, setDrafting] = useState(false);
+
+  /** Keep the offer (price, unit, photos…) without a harvest; it is not shown to customers. */
+  const saveDraft = async () => {
+    const v = watch();
+    setFormError(null);
+    if (!(Number(v.price) >= 1)) return setError('price', { message: 'Enter a price to save a draft' });
+    setDrafting(true);
+    try {
+      const res = await listingService.createDraft({
+        product: product.id,
+        farm: v.farm || undefined,
+        price: Number(v.price),
+        unit: v.unit,
+        packSizeGrams: v.unit === 'packet' && v.packSizeGrams !== '' ? Number(v.packSizeGrams) : undefined,
+        minOrderQty: Number(v.minOrderQty) || undefined,
+        packaging: v.packaging || undefined,
+        description: v.description || undefined,
+        images: v.images,
+      });
+      onDraftSaved?.(res.id);
+    } catch (err) {
+      setFormError(applyServerErrors(err, setError, ['farm', 'price', 'unit', 'packSizeGrams', 'minOrderQty', 'packaging', 'description']));
+    } finally {
+      setDrafting(false);
+    }
+  };
   const price = Number(watch('price')) || 0;
 
   const onSubmit = async (v: Values) => {
@@ -111,17 +159,24 @@ export function ListingForm({ product, farms, item, onSaved, onCancel }: Listing
       packSizeGrams: v.unit === 'packet' && v.packSizeGrams !== '' ? v.packSizeGrams : undefined,
       quantityAvailable: v.quantityAvailable,
       minOrderQty: v.minOrderQty,
-      ...(isFresh
-        ? { harvestDate: v.harvestDate }
-        : { processedDate: v.processedDate, expiryDate: v.expiryDate, packaging: v.packaging || undefined }),
+      ...(item
+        ? { packaging: isFresh ? undefined : v.packaging || undefined }
+        : isFresh
+          ? { harvestDate: v.harvestDate }
+          : { processedDate: v.processedDate, expiryDate: v.expiryDate, packaging: v.packaging || undefined }),
       description: v.description || undefined,
       images: v.images,
-      organicClaim: v.organicClaim,
-      isActive: v.isActive,
+      // On an existing listing these are managed by its batches and its status buttons.
+      ...(item ? {} : { organicClaim: organicAllowed && v.organicClaim, isActive: v.isActive }),
     };
     try {
       const res = item
-        ? await inventoryService.update(item.id, common)
+        ? // Send only what the farmer changed: stock also changes through orders and new harvests,
+          // so re-sending the number loaded earlier would overwrite those changes.
+          await inventoryService.update(
+            item.id,
+            Object.fromEntries(Object.entries(common).filter(([k]) => dirtyFields[k as keyof Values] || (k === 'packSizeGrams' && dirtyFields.unit))) as typeof common,
+          )
         : await inventoryService.create({ ...common, product: product.id, farm: v.farm || undefined } as ListingPayload);
       onSaved(res.item);
     } catch (err) {
@@ -204,8 +259,14 @@ export function ListingForm({ product, farms, item, onSaved, onCancel }: Listing
         </p>
       )}
 
-      {/* Freshness */}
-      {isFresh ? (
+      {/* Freshness: the first harvest. Later harvests are recorded as batches. */}
+      {item ? (
+        !isFresh && (
+          <FormField id="packaging" label="Packaging" error={errors.packaging?.message} hint="e.g. Kraft paper pouch, glass jar">
+            <Input id="packaging" {...register('packaging')} />
+          </FormField>
+        )
+      ) : isFresh ? (
         <FormField id="harvestDate" label="Harvest date" error={errors.harvestDate?.message} hint="Fresher produce is shown higher to customers.">
           <Input id="harvestDate" type="date" max={todayInput()} invalid={!!errors.harvestDate} {...register('harvestDate')} />
         </FormField>
@@ -229,27 +290,42 @@ export function ListingForm({ product, farms, item, onSaved, onCancel }: Listing
         <Textarea id="description" rows={3} placeholder="Variety, taste, how it was grown…" {...register('description')} />
       </FormField>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Controller
-          control={control}
-          name="organicClaim"
-          render={({ field }) => (
-            <Switch id="organicClaim" checked={field.value} onChange={field.onChange} label="Grown organically" description="No chemical fertiliser or pesticide" />
+      <FormField id="images" label="Photos of your produce (optional)" hint="Your own photos help customers trust what they buy. Without one, the catalogue photo is shown.">
+        <Controller control={control} name="images" render={({ field }) => <ImageListInput kind="product" max={6} value={field.value} onChange={field.onChange} />} />
+      </FormField>
+
+      {!item && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {organicAllowed ? (
+            <Controller
+              control={control}
+              name="organicClaim"
+              render={({ field }) => (
+                <Switch id="organicClaim" checked={field.value} onChange={field.onChange} label="Certified organic" description="Covered by your verified organic certificate" />
+              )}
+            />
+          ) : (
+            <p className="border border-line p-4 text-xs text-soil-muted">To sell as organic, add your organic certificate under Verification. It must be verified first.</p>
           )}
-        />
-        <Controller
-          control={control}
-          name="isActive"
-          render={({ field }) => (
-            <Switch id="isActive" checked={field.value} onChange={field.onChange} label="Show to customers" description="Turn off to pause this listing" />
-          )}
-        />
-      </div>
+          <Controller
+            control={control}
+            name="isActive"
+            render={({ field }) => (
+              <Switch id="isActive" checked={field.value} onChange={field.onChange} label="Put on sale when approved" description="Turn off to keep it paused" />
+            )}
+          />
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-3">
         <Button type="submit" size="lg" loading={isSubmitting} disabled={item ? !isDirty : false}>
-          {item ? 'Save changes' : 'Publish listing'}
+          {item ? 'Save changes' : 'Submit for sale'}
         </Button>
+        {!item && onDraftSaved && (
+          <Button type="button" size="lg" variant="outline" loading={drafting} onClick={saveDraft}>
+            Save as draft
+          </Button>
+        )}
         {onCancel && (
           <Button type="button" size="lg" variant="ghost" onClick={onCancel}>
             {item ? 'Cancel' : 'Choose a different product'}

@@ -115,6 +115,10 @@ export interface InventoryItem {
   images: string[];
   organicClaim: boolean;
   isActive: boolean;
+  /** Listing workflow (DRAFT … PUBLISHED …). `isActive` mirrors PUBLISHED. */
+  workflow?: { state: string; reason?: string; version: number };
+  /** Traceability code of the harvest batch on sale. */
+  activeBatchCode?: string;
   updatedAt: string;
 }
 
@@ -127,7 +131,19 @@ export interface FarmerOverview {
   profileStatus: VerificationStatus;
   farmCount: number;
   orders: { pending: number; active: number };
-  listings: { total: number; active: number; outOfStock: number; lowStock: number; inactive: number };
+  listings: {
+    total: number;
+    active: number;
+    outOfStock: number;
+    lowStock: number;
+    inactive: number;
+    drafts?: number;
+    inReview?: number;
+    needsAttention?: number;
+    expired?: number;
+  };
+  /** Batches on sale that leave sale within two days. */
+  expiringSoon?: { listing: string; code: string; product?: string; until: string }[];
 }
 
 export interface GeoPlace {
@@ -262,6 +278,8 @@ export interface PublicFarm {
 
 export interface ListingDetail extends CardListing {
   productDescription?: string;
+  /** Traceability code of the harvest batch on sale. */
+  batchCode?: string;
   farmDetails: PublicFarm;
   deliversToYou: boolean | null;
 }

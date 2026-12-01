@@ -8,7 +8,11 @@ export const STATUS_FILTERS = [
   { value: 'active', label: 'On sale' },
   { value: 'low', label: 'Running low' },
   { value: 'out', label: 'Out of stock' },
-  { value: 'inactive', label: 'Paused' },
+  { value: 'inactive', label: 'Not on sale' },
+  { value: 'attention', label: 'Needs attention' },
+  { value: 'review', label: 'In quality check' },
+  { value: 'draft', label: 'Drafts' },
+  { value: 'expired', label: 'Expired' },
 ] as const;
 export type StatusFilter = (typeof STATUS_FILTERS)[number]['value'];
 

@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { ListingStateBadge } from '@/features/listings/status';
+import { listingService } from '@/services/listing.service';
 import { Suspense, useState } from 'react';
 import { Eye, EyeOff, Package, Pencil, PlusSquare, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -116,7 +118,15 @@ function ProductRow({ item, onChanged, onError }: { item: InventoryItem; onChang
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <p className="font-semibold">{item.productName}</p>
-            {!item.isActive ? <Badge>Paused</Badge> : out ? <Badge tone="red">Out of stock</Badge> : <Badge tone="green">On sale</Badge>}
+            {item.workflow && item.workflow.state !== 'PUBLISHED' ? (
+              <ListingStateBadge state={item.workflow.state} />
+            ) : !item.isActive ? (
+              <Badge>Paused</Badge>
+            ) : out ? (
+              <Badge tone="red">Out of stock</Badge>
+            ) : (
+              <Badge tone="green">On sale</Badge>
+            )}
           </div>
           <p className="mt-0.5 text-sm">
             <strong>{formatINR(item.price)}</strong>
@@ -151,15 +161,17 @@ function ProductRow({ item, onChanged, onError }: { item: InventoryItem; onChang
                 <Pencil /> Edit
               </Link>
             </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={busy}
-              onClick={() => run(() => inventoryService.update(item.id, { isActive: !item.isActive }))}
-            >
-              {item.isActive ? <EyeOff /> : <Eye />}
-              {item.isActive ? 'Pause' : 'Publish'}
-            </Button>
+            {(item.isActive || ['PAUSED', 'APPROVED'].includes(item.workflow?.state ?? '')) && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                onClick={() => run(() => listingService.act(item.id, item.isActive ? 'pause' : 'publish'))}
+              >
+                {item.isActive ? <EyeOff /> : <Eye />}
+                {item.isActive ? 'Pause' : 'Publish'}
+              </Button>
+            )}
             <Button size="icon" variant="ghost" onClick={() => setConfirming(true)} aria-label={`Delete ${item.productName}`}>
               <Trash2 className="text-soil-muted" />
             </Button>
