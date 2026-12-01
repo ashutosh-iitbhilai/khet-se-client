@@ -28,16 +28,13 @@ export const authService = {
   /** Which sign-in options are switched on for this deployment. */
   providers: () => api<{ google: boolean; passwordReset: boolean; otp?: boolean }>('/auth/providers'),
   /** Login with a code by SMS. New numbers get a sign-up token instead of a session. */
-  otpRequest: (phone: string) =>
-    api<OtpSent>('/auth/otp/request', { method: 'POST', body: { phone } }),
-  otpVerify: (phone: string, code: string) =>
-    api<AuthResponse | { needsSignup: true; signupToken: string; phone: string }>('/auth/otp/verify', { method: 'POST', body: { phone, code } }),
-  otpSignup: (body: { signupToken: string; name: string; role: 'customer' | 'farmer'; email?: string }) =>
+  otpRequest: (email: string) => api<OtpSent>('/auth/otp/request', { method: 'POST', body: { email } }),
+  otpVerify: (email: string, code: string) =>
+    api<AuthResponse | { needsSignup: true; signupToken: string; email: string }>('/auth/otp/verify', { method: 'POST', body: { email, code } }),
+  otpSignup: (body: { signupToken: string; name: string; role: 'customer' | 'farmer'; phone?: string }) =>
     api<AuthResponse>('/auth/otp/signup', { method: 'POST', body }),
-  otpResetRequest: (phone: string) =>
-    api<OtpSent>('/auth/otp/reset/request', { method: 'POST', body: { phone } }),
-  otpReset: (phone: string, code: string, password: string) => api<AuthResponse>('/auth/otp/reset', { method: 'POST', body: { phone, code, password } }),
+  otpResetRequest: (email: string) => api<OtpSent>('/auth/otp/reset/request', { method: 'POST', body: { email } }),
+  otpReset: (email: string, code: string, password: string) => api<AuthResponse>('/auth/otp/reset', { method: 'POST', body: { email, code, password } }),
   forgotPassword: (identifier: string) => api<{ message: string }>('/auth/forgot-password', { method: 'POST', body: { identifier } }),
-  resetPassword: (token: string, password: string) =>
-    api<{ message: string }>('/auth/reset-password', { method: 'POST', body: { token, password } }),
+  resetPassword: (token: string, password: string) => api<{ message: string }>('/auth/reset-password', { method: 'POST', body: { token, password } }),
 };

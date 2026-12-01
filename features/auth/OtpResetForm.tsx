@@ -8,19 +8,19 @@ import { Alert } from '@/components/ui/alert';
 import { ApiError } from '@/lib/api';
 import { authService } from '@/services/auth.service';
 import type { User } from '@/types';
-import { normalizePhone, resetPasswordSchema } from './schemas';
+import { resetPasswordSchema } from './schemas';
 
-type Step = { at: 'phone' } | { at: 'code'; sentTo: string; devCode?: string };
+type Step = { at: 'email' } | { at: 'code'; sentTo: string; devCode?: string };
 
 const message = (err: unknown) => (err instanceof ApiError ? err.message : 'Something went wrong. Please try again.');
 
 /**
- * Forgot password with a code sent by SMS: mobile number → code + new password. On success
+ * Forgot password with a code sent by email: email → code + new password. On success
  * every other device is signed out and this one is signed in.
  */
 export function OtpResetForm({ onDone }: { onDone: (user: User) => void }) {
-  const [step, setStep] = useState<Step>({ at: 'phone' });
-  const [phone, setPhone] = useState('');
+  const [step, setStep] = useState<Step>({ at: 'email' });
+  const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -40,14 +40,14 @@ export function OtpResetForm({ onDone }: { onDone: (user: User) => void }) {
     return () => clearTimeout(t);
   }, [resendIn]);
 
-  const digits = normalizePhone(phone);
+  const address = email.trim().toLowerCase();
 
   const send = async () => {
     setError(null);
-    if (!/^[6-9]\d{9}$/.test(digits)) return setError('Enter a valid 10-digit mobile number');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) return setError('Enter a valid email');
     setBusy(true);
     try {
-      const r = await authService.otpResetRequest(digits);
+      const r = await authService.otpResetRequest(address);
       setStep({ at: 'code', sentTo: r.sentTo, devCode: r.devCode });
       setCode('');
       setResendIn(r.resendInSeconds);
@@ -72,7 +72,7 @@ export function OtpResetForm({ onDone }: { onDone: (user: User) => void }) {
     if (Object.keys(errs).length) return;
     setBusy(true);
     try {
-      const r = await authService.otpReset(digits, code, password);
+      const r = await authService.otpReset(address, code, password);
       onDone(r.user);
     } catch (err) {
       setError(message(err));
@@ -88,19 +88,20 @@ export function OtpResetForm({ onDone }: { onDone: (user: User) => void }) {
       className="space-y-5"
       onSubmit={(e) => {
         e.preventDefault();
-        void (step.at === 'phone' ? send() : reset());
+        void (step.at === 'email' ? send() : reset());
       }}
     >
       {error && <Alert>{error}</Alert>}
-      <FormField id="reset-phone" label="Mobile number on your account">
+      <FormField id="reset-email" label="Email on your account">
         <Input
-          id="reset-phone"
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel-national"
-          placeholder="98765 43210"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
+          id="reset-email"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          autoCapitalize="none"
+          placeholder="you@example.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
           disabled={step.at === 'code'}
           autoFocus
         />
@@ -110,20 +111,20 @@ export function OtpResetForm({ onDone }: { onDone: (user: User) => void }) {
         <>
           {step.devCode && (
             <Alert tone="success">
-              Development mode: SMS is not set up, so no message was sent. Your code is <strong className="tracking-widest">{step.devCode}</strong>
+              Development mode: email is not set up, so no message was sent. Your code is <strong className="tracking-widest">{step.devCode}</strong>
             </Alert>
           )}
           <div className="-mt-3 flex items-center justify-between text-sm">
-            <span className="text-soil-muted">If this number has an account, a code was sent to {step.sentTo}</span>
+            <span className="text-soil-muted">If this email has an account, a code was sent to {step.sentTo}. Check spam too.</span>
             <button
               type="button"
               className="shrink-0 pl-3 font-medium text-leaf hover:underline"
               onClick={() => {
-                setStep({ at: 'phone' });
+                setStep({ at: 'email' });
                 setError(null);
               }}
             >
-              Change number
+              Change email
             </button>
           </div>
           <FormField id="reset-code" label="6-digit code" error={fieldErrors.code}>
@@ -172,7 +173,7 @@ export function OtpResetForm({ onDone }: { onDone: (user: User) => void }) {
       )}
 
       <Button type="submit" size="lg" className="w-full" loading={busy}>
-        {step.at === 'phone' ? 'Send code' : 'Set new password'}
+        {step.at === 'email' ? 'Send code' : 'Set new password'}
       </Button>
       {step.at === 'code' && <p className="text-center text-xs text-soil-muted">You will be signed out on all other devices.</p>}
     </form>

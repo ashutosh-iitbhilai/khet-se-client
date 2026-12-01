@@ -11,7 +11,6 @@ import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { useFetch } from '@/hooks/useFetch';
-import { cn } from '@/lib/utils';
 import { authService } from '@/services/auth.service';
 import type { User } from '@/types';
 import { homeForRole, useAuth } from './AuthProvider';
@@ -20,16 +19,15 @@ import { applyServerErrors } from './applyServerErrors';
 import { forgotPasswordSchema, type ForgotPasswordValues } from './schemas';
 
 /**
- * Forgot password. With SMS available, the default is a code by SMS (works for mobile-only
- * accounts too); the email link stays as the second option.
+ * Forgot password: a 6-digit code by email, entered with the new password. Where codes are not
+ * available, the older email link is used instead.
  */
 export function ForgotPasswordForm() {
   const router = useRouter();
   const { updateUser } = useAuth();
   const providers = useFetch(['config', 'auth-providers'], () => authService.providers());
   const otpOn = providers.data?.otp === true;
-  const [mode, setMode] = useState<'otp' | 'email'>('otp');
-  const shown = otpOn ? mode : 'email';
+  const shown = otpOn ? 'otp' : 'email';
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const {
@@ -68,7 +66,7 @@ export function ForgotPasswordForm() {
           The link works once and expires in 30 minutes.
         </p>
         <p className="mt-3 text-sm text-soil-muted">
-          Nothing arrived after a few minutes? Check spam, or try again. Signed up with only a mobile number? Go back and use “Code by SMS” instead.
+          Nothing arrived after a few minutes? Check spam, or try again. No email on your account? Contact support.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Button variant="outline" onClick={() => setSentTo(null)}>
@@ -90,37 +88,12 @@ export function ForgotPasswordForm() {
       <h1 className="mt-4 text-3xl font-semibold">Forgot your password?</h1>
       <p className="mt-2 text-sm text-soil-muted">
         {shown === 'otp'
-          ? 'We’ll send a code to your mobile number. Enter it with a new password.'
+          ? 'We’ll email you a 6-digit code. Enter it with a new password.'
           : 'Enter your mobile number or email. We’ll email a reset link to the address on your account.'}
       </p>
 
-      {otpOn && (
-        <div className="mt-8 grid grid-cols-2 border border-line" role="tablist" aria-label="Reset method">
-          {(
-            [
-              ['otp', 'Code by SMS'],
-              ['email', 'Email link'],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              aria-selected={shown === value}
-              onClick={() => {
-                setMode(value);
-                setFormError(null);
-              }}
-              className={cn('py-2.5 text-sm font-medium', shown === value ? 'bg-leaf text-white' : 'bg-white text-soil hover:bg-cream')}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
-
       {shown === 'otp' ? (
-        <div className="mt-6">
+        <div className="mt-8">
           <OtpResetForm onDone={onReset} />
         </div>
       ) : (

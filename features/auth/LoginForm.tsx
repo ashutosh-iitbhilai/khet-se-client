@@ -71,7 +71,7 @@ export function LoginForm() {
         <div className="mt-8 grid grid-cols-2 border border-line" role="tablist" aria-label="Login method">
           {(
             [
-              ['otp', 'Code by SMS'],
+              ['otp', 'Code by email'],
               ['password', 'Password'],
             ] as const
           ).map(([value, label]) => (

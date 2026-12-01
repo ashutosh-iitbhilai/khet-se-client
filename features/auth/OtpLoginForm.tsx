@@ -12,7 +12,9 @@ import { authService } from '@/services/auth.service';
 import type { User } from '@/types';
 import { normalizePhone } from './schemas';
 
-type Step = { at: 'phone' } | { at: 'code'; sentTo: string; length: number; devCode?: string } | { at: 'signup'; signupToken: string };
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+type Step = { at: 'email' } | { at: 'code'; sentTo: string; length: number; devCode?: string } | { at: 'signup'; signupToken: string };
 
 const ROLES = [
   { value: 'customer' as const, label: 'Buy produce', hint: 'Order from farms near you', icon: ShoppingBasket },
@@ -22,11 +24,13 @@ const ROLES = [
 const message = (err: unknown) => (err instanceof ApiError ? err.message : 'Something went wrong. Please try again.');
 
 /**
- * Login with a code sent by SMS. A number without an account is asked for a name and what they
- * want to do, and the account is created — so the same screen is login and sign-up.
+ * Login with a code sent by email. An address without an account is asked for a name, what they
+ * want to do and (optionally) a mobile number, and the account is created — so the same screen
+ * is login and sign-up.
  */
 export function OtpLoginForm({ onSignedIn }: { onSignedIn: (user: User) => void }) {
-  const [step, setStep] = useState<Step>({ at: 'phone' });
+  const [step, setStep] = useState<Step>({ at: 'email' });
+  const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
@@ -42,21 +46,21 @@ export function OtpLoginForm({ onSignedIn }: { onSignedIn: (user: User) => void 
     return () => clearTimeout(t);
   }, [resendIn]);
 
-  const digits = normalizePhone(phone);
-  const phoneValid = /^[6-9]\d{9}$/.test(digits);
+  const address = email.trim().toLowerCase();
 
   const send = async () => {
     setError(null);
-    if (!phoneValid) return setError('Enter a valid 10-digit mobile number');
+    if (!EMAIL.test(address)) return setError('Enter a valid email');
     setBusy(true);
     try {
-      const r = await authService.otpRequest(digits);
+      const r = await authService.otpRequest(address);
       setStep({ at: 'code', sentTo: r.sentTo, length: r.length, devCode: r.devCode });
       setCode('');
       setResendIn(r.resendInSeconds);
       setTimeout(() => codeRef.current?.focus(), 0);
     } catch (err) {
-      const retry = err instanceof ApiError && err.code === 'OTP_TOO_SOON' ? (err.details as unknown as { retryAfter?: number } | undefined)?.retryAfter : undefined;
+      const retry =
+        err instanceof ApiError && err.code === 'OTP_TOO_SOON' ? (err.details as unknown as { retryAfter?: number } | undefined)?.retryAfter : undefined;
       if (retry) setResendIn(retry);
       setError(message(err));
     } finally {
@@ -69,7 +73,7 @@ export function OtpLoginForm({ onSignedIn }: { onSignedIn: (user: User) => void 
     if (!/^\d{6}$/.test(value)) return setError('Enter the 6-digit code');
     setBusy(true);
     try {
-      const r = await authService.otpVerify(digits, value);
+      const r = await authService.otpVerify(address, value);
       if ('needsSignup' in r) setStep({ at: 'signup', signupToken: r.signupToken });
       else onSignedIn(r.user);
     } catch (err) {
@@ -84,13 +88,15 @@ export function OtpLoginForm({ onSignedIn }: { onSignedIn: (user: User) => void 
     if (step.at !== 'signup') return;
     setError(null);
     if (name.trim().length < 2) return setError('Enter your name');
+    const mobile = normalizePhone(phone);
+    if (phone.trim() && !/^[6-9]\d{9}$/.test(mobile)) return setError('Enter a valid 10-digit mobile number, or leave it empty');
     setBusy(true);
     try {
-      const r = await authService.otpSignup({ signupToken: step.signupToken, name: name.trim(), role });
+      const r = await authService.otpSignup({ signupToken: step.signupToken, name: name.trim(), role, phone: phone.trim() ? mobile : undefined });
       onSignedIn(r.user);
     } catch (err) {
       setError(message(err));
-      if (err instanceof ApiError && err.code === 'SIGNUP_EXPIRED') setStep({ at: 'phone' });
+      if (err instanceof ApiError && err.code === 'SIGNUP_EXPIRED') setStep({ at: 'email' });
     } finally {
       setBusy(false);
     }
@@ -106,10 +112,21 @@ export function OtpLoginForm({ onSignedIn }: { onSignedIn: (user: User) => void 
           void signup();
         }}
       >
-        <Alert tone="success">Number verified. You are new here, so tell us a little about you.</Alert>
+        <Alert tone="success">Email verified. You are new here, so tell us a little about you.</Alert>
         {error && <Alert>{error}</Alert>}
         <FormField id="otp-name" label="Your name">
           <Input id="otp-name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+        </FormField>
+        <FormField id="otp-signup-phone" label="Mobile number (optional)" hint="Used only for delivery calls about your orders.">
+          <Input
+            id="otp-signup-phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel-national"
+            placeholder="98765 43210"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+          />
         </FormField>
         <fieldset>
           <legend className="mb-2 text-sm font-medium">How will you use Khet Se?</legend>
@@ -123,7 +140,10 @@ export function OtpLoginForm({ onSignedIn }: { onSignedIn: (user: User) => void 
                   role="radio"
                   aria-checked={active}
                   onClick={() => setRole(value)}
-                  className={cn('flex flex-col items-start gap-2 border p-3 text-left sm:p-4', active ? 'border-leaf bg-sprout' : 'border-line hover:border-leaf/60')}
+                  className={cn(
+                    'flex flex-col items-start gap-2 border p-3 text-left sm:p-4',
+                    active ? 'border-leaf bg-sprout' : 'border-line hover:border-leaf/60',
+                  )}
                 >
                   <Icon className={cn('h-5 w-5', active ? 'text-leaf' : 'text-soil-muted')} aria-hidden />
                   <span className="text-sm font-semibold">{label}</span>
@@ -146,19 +166,20 @@ export function OtpLoginForm({ onSignedIn }: { onSignedIn: (user: User) => void 
       className="space-y-5"
       onSubmit={(e) => {
         e.preventDefault();
-        void (step.at === 'phone' ? send() : verify());
+        void (step.at === 'email' ? send() : verify());
       }}
     >
       {error && <Alert>{error}</Alert>}
-      <FormField id="otp-phone" label="Mobile number">
+      <FormField id="otp-email" label="Email">
         <Input
-          id="otp-phone"
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel-national"
-          placeholder="98765 43210"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
+          id="otp-email"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          autoCapitalize="none"
+          placeholder="you@example.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
           disabled={step.at === 'code'}
           autoFocus
         />
@@ -168,20 +189,20 @@ export function OtpLoginForm({ onSignedIn }: { onSignedIn: (user: User) => void 
         <>
           {step.devCode && (
             <Alert tone="success">
-              Development mode: SMS is not set up, so no message was sent. Your code is <strong className="tracking-widest">{step.devCode}</strong>
+              Development mode: email is not set up, so no message was sent. Your code is <strong className="tracking-widest">{step.devCode}</strong>
             </Alert>
           )}
           <div className="-mt-3 flex items-center justify-between text-sm">
-            <span className="text-soil-muted">Code sent to {step.sentTo}</span>
+            <span className="text-soil-muted">Code sent to {step.sentTo}. Check spam too.</span>
             <button
               type="button"
               className="font-medium text-leaf hover:underline"
               onClick={() => {
-                setStep({ at: 'phone' });
+                setStep({ at: 'email' });
                 setError(null);
               }}
             >
-              Change number
+              Change email
             </button>
           </div>
           <FormField id="otp-code" label="6-digit code">
@@ -213,9 +234,11 @@ export function OtpLoginForm({ onSignedIn }: { onSignedIn: (user: User) => void 
       )}
 
       <Button type="submit" size="lg" className="w-full" loading={busy}>
-        {step.at === 'phone' ? 'Send code' : 'Verify and continue'}
+        {step.at === 'email' ? 'Send code' : 'Verify and continue'}
       </Button>
-      {step.at === 'phone' && <p className="text-center text-xs text-soil-muted">New to Khet Se? Enter your number. We will create your account after the code.</p>}
+      {step.at === 'email' && (
+        <p className="text-center text-xs text-soil-muted">New to Khet Se? Enter your email. We will create your account after the code.</p>
+      )}
     </form>
   );
 }
