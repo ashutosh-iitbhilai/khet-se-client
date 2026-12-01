@@ -9,6 +9,10 @@ describe('what a change refreshes', () => {
     expect(areasChangedBy('/inventory/1/stock')).toEqual(expect.arrayContaining(['inventory', 'market']));
     expect(areasChangedBy('/addresses')).toEqual(['addresses']);
     expect(areasChangedBy('/geo/search')).toEqual([]);
+    // Changes that notify someone refresh the bell; reading notifications touches nothing else.
+    expect(areasChangedBy('/orders/1/status')).toContain('notifications');
+    expect(areasChangedBy('/verification/cases/1/decision')).toContain('notifications');
+    expect(areasChangedBy('/notifications/read-all')).toEqual(['notifications']);
   });
 });
 

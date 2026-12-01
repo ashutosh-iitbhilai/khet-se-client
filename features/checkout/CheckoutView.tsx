@@ -182,18 +182,19 @@ export function CheckoutView() {
           <div className="space-y-2" role="radiogroup" aria-label="Payment method">
             <RadioCard checked={method === 'cod'} onSelect={() => setMethod('cod')}>
               <span className="flex items-center gap-2 font-semibold">
-                <Banknote className="h-4 w-4 text-leaf" aria-hidden /> Cash or UPI on delivery
+                <Banknote className="h-4 w-4 text-leaf" aria-hidden /> Cash on delivery
               </span>
-              <span className="mt-1 block text-sm text-soil-muted">Pay each farmer when they hand over your produce.</span>
+              <span className="mt-1 block text-sm text-soil-muted">Nothing to pay now. Pay each farmer when they hand over your produce.</span>
             </RadioCard>
-            <RadioCard checked={method === 'online'} onSelect={() => setMethod('online')} disabled={!methods.data?.online}>
-              <span className="flex items-center gap-2 font-semibold">
-                <CreditCard className="h-4 w-4 text-leaf" aria-hidden /> Pay online now
-              </span>
-              <span className="mt-1 block text-sm text-soil-muted">
-                {methods.data?.online ? 'UPI, cards and net banking via Razorpay.' : 'Online payment isn’t available yet.'}
-              </span>
-            </RadioCard>
+            {/* Khet Se takes cash on delivery; the online option appears only if it is switched on again. */}
+            {methods.data?.online && (
+              <RadioCard checked={method === 'online'} onSelect={() => setMethod('online')}>
+                <span className="flex items-center gap-2 font-semibold">
+                  <CreditCard className="h-4 w-4 text-leaf" aria-hidden /> Pay online now
+                </span>
+                <span className="mt-1 block text-sm text-soil-muted">UPI, cards and net banking via Razorpay.</span>
+              </RadioCard>
+            )}
           </div>
         </Step>
 

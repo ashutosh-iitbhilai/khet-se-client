@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth, homeForRole } from '@/features/auth/AuthProvider';
 import { LocationChip } from '@/features/location/LocationChip';
 import { useCart } from '@/features/cart/CartProvider';
+import { NotificationBell } from '@/features/notifications/NotificationBell';
 
 export function Navbar() {
   const { user, loading, logout } = useAuth();
@@ -56,6 +57,7 @@ export function Navbar() {
             <div className="h-9 w-24 animate-pulse bg-sand" aria-hidden />
           ) : user ? (
             <>
+              <NotificationBell />
               <Link
                 href={homeForRole(user.role) === '/' ? '/account' : homeForRole(user.role)}
                 className="hidden items-center gap-2 px-2 py-2 text-sm font-medium hover:text-leaf sm:inline-flex"

@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { Home, LogOut, type LucideIcon } from 'lucide-react';
+import { Bell, Home, LogOut, type LucideIcon } from 'lucide-react';
+import { NotificationBell, UnreadBadge, notificationsPath, useUnreadCount } from '@/features/notifications/NotificationBell';
 import { Logo } from '@/components/layout/Logo';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { cn } from '@/lib/utils';
@@ -37,6 +38,8 @@ export function DashboardShell({
   const router = useRouter();
   const { user, logout } = useAuth();
 
+  const unread = useUnreadCount();
+  const inboxHref = user ? notificationsPath(user.role) : undefined;
   const activeHref = nav.find((n) => isActive(pathname, n.href, n.exact))?.href ?? fallbackActive?.(pathname);
 
   const handleLogout = async () => {
@@ -74,6 +77,19 @@ export function DashboardShell({
           })}
         </nav>
         <div className="space-y-0.5 border-t border-line p-3">
+          {inboxHref && (
+            <Link
+              href={inboxHref}
+              aria-current={pathname === inboxHref ? 'page' : undefined}
+              className={cn(
+                'flex items-center gap-3 border-l-[3px] px-3 py-2.5 text-sm',
+                pathname === inboxHref ? 'border-leaf bg-sprout font-semibold text-leaf-dark' : 'border-transparent text-soil hover:bg-cream',
+              )}
+            >
+              <Bell className="h-[18px] w-[18px]" /> Notifications
+              <UnreadBadge count={unread} className="ml-auto" />
+            </Link>
+          )}
           <Link href="/" className="flex items-center gap-3 px-3 py-2.5 text-sm text-soil-muted hover:bg-cream">
             <Home className="h-[18px] w-[18px]" /> View marketplace
           </Link>
@@ -92,9 +108,12 @@ export function DashboardShell({
         <header className="sticky top-0 z-30 border-b border-line bg-white lg:hidden">
           <div className="flex h-14 items-center justify-between px-4">
             <Logo />
-            <button type="button" onClick={handleLogout} className="p-2 text-soil-muted" aria-label="Log out">
-              <LogOut className="h-5 w-5" />
-            </button>
+            <div className="flex items-center">
+              <NotificationBell />
+              <button type="button" onClick={handleLogout} className="p-2 text-soil-muted" aria-label="Log out">
+                <LogOut className="h-5 w-5" />
+              </button>
+            </div>
           </div>
           <nav className="flex gap-1 overflow-x-auto px-2 pb-2" aria-label={`${label} dashboard`}>
             {nav.map(({ href, label }) => (
