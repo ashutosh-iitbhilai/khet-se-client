@@ -2,11 +2,11 @@ import { api, apiPage, type Paginated } from '@/lib/api';
 import type { GroupStatus, Order, OrderStatus, PaymentStatus, UserRole, VerificationStatus } from '@/types';
 
 export interface AdminOverview {
-  users: { customers: number; farmers: number; partners: number; admins: number; suspended: number };
+  users: { customers: number; farmers: number; admins: number; suspended: number };
   verification: { profilesPending: number; organicPending: number };
   orders: { today: number; last7Days: number; groups: Partial<Record<GroupStatus, number>> };
   money: { deliveredLast30Days: number; ordersDeliveredLast30Days: number; codToCollect: number; refundsOutstanding: number; refundsOutstandingOrders: number };
-  deliveries: { open: number; assigned: number; onTheWay: number; partnersOnline: number };
+  deliveries: { open: number; assigned: number; onTheWay: number };
   recentOrders: { id: string; orderNumber: string; customer: string; total: number; status: OrderStatus; paymentMethod: 'cod' | 'online'; paymentStatus: PaymentStatus; createdAt: string }[];
 }
 
@@ -39,7 +39,6 @@ export interface AdminUserDetail extends Omit<AdminUserRow, 'farmer'> {
     farms: { id: string; name: string; village?: string; district?: string; deliveryRadiusKm: number; isActive: boolean; deliveryAvailable: boolean; location: { lng: number; lat: number } }[];
     sales: Partial<Record<GroupStatus, { groups: number; total: number }>>;
   };
-  partner?: { vehicle: string; base?: string; serviceRadiusKm: number; isOnline: boolean; jobs: Record<string, { count: number; payout: number }> } | null;
 }
 
 export interface VerificationItem {

@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { BadgeCheck, LayoutDashboard, ReceiptIndianRupee, ScrollText, ShoppingBag, Users } from 'lucide-react';
+import { BadgeCheck, LayoutDashboard, ReceiptIndianRupee, ScrollText, ShoppingBag, Truck, Users } from 'lucide-react';
 import { DashboardShell, type NavItem } from '@/components/layout/DashboardShell';
 
 const NAV: NavItem[] = [
@@ -9,6 +9,7 @@ const NAV: NavItem[] = [
   { href: '/admin/verification', label: 'Farmer Verification', icon: BadgeCheck },
   { href: '/admin/users', label: 'People', icon: Users },
   { href: '/admin/orders', label: 'Orders', icon: ShoppingBag },
+  { href: '/admin/deliveries', label: 'Deliveries', icon: Truck },
   { href: '/admin/payments', label: 'Transactions', icon: ReceiptIndianRupee },
   { href: '/admin/audit', label: 'Audit Trail', icon: ScrollText },
 ];

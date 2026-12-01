@@ -101,7 +101,6 @@ export function useAuth() {
 /** Where each role lands after signing in. */
 export function homeForRole(role: User['role']) {
   if (role === 'farmer') return '/farmer';
-  if (role === 'delivery') return '/delivery';
   if (role === 'admin') return '/admin';
   return '/';
 }

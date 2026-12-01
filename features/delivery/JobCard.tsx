@@ -16,8 +16,8 @@ import { JOB_STATUS, directionsTo } from './labels';
 type Mode = 'board' | 'active' | 'history';
 
 /**
- * One delivery, from the partner's side. On the job board it shows only areas and pay; once
- * accepted it shows contacts, directions and the next step (pick up → enter customer's code).
+ * One Khet Se delivery, as an admin sees it: open (take it), in progress (pick up → customer's
+ * code; any admin can act, the card says who has it) or finished.
  */
 export function JobCard({ job, mode, onChanged }: { job: DeliveryJob; mode: Mode; onChanged: (accepted?: DeliveryJob) => void }) {
   const [busy, setBusy] = useState<string | null>(null);
@@ -43,12 +43,15 @@ export function JobCard({ job, mode, onChanged }: { job: DeliveryJob; mode: Mode
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-cream px-5 py-3">
         <div>
           <p className="font-semibold">
-            {formatINR(job.payout)} <span className="font-normal text-soil-muted">· {formatKm(job.tripKm)} trip</span>
+            {job.pickup.farmName} <span className="font-normal text-soil-muted">· {formatKm(job.tripKm)} trip</span>
           </p>
           <p className="text-xs text-soil-muted">
             {job.orderNumber} · {job.itemCount} {job.itemCount === 1 ? 'item' : 'items'}
             {mode === 'board' && job.pickupDistanceKm !== undefined ? ` · pickup ${formatKm(job.pickupDistanceKm)} from your base` : ''}
           </p>
+          {job.courierName && (
+            <p className="mt-0.5 text-xs font-medium text-leaf-dark">{job.mine ? 'You have this delivery' : `With ${job.courierName}`}</p>
+          )}
         </div>
         <div className="flex items-center gap-2">
           {job.codAmount > 0 && job.status !== 'cancelled' && (
@@ -68,7 +71,7 @@ export function JobCard({ job, mode, onChanged }: { job: DeliveryJob; mode: Mode
           lines={[job.pickup.line1, job.pickup.area].filter(Boolean) as string[]}
           person={job.pickup.farmerName}
           phone={job.pickup.farmerPhone}
-          to={mode === 'active' && job.status === 'assigned' ? job.pickup.location : undefined}
+          to={mode !== 'history' && job.status !== 'out_for_delivery' ? job.pickup.location : undefined}
         />
         <ArrowDown className="mx-auto h-5 w-5 text-soil-muted sm:mt-6 sm:-rotate-90" aria-hidden />
         <Stop
@@ -81,7 +84,7 @@ export function JobCard({ job, mode, onChanged }: { job: DeliveryJob; mode: Mode
         />
       </div>
 
-      {job.items && mode === 'active' && (
+      {job.items && mode !== 'history' && (
         <p className="flex items-start gap-2 border-t border-line px-5 py-3 text-sm text-soil-muted">
           <Package className="mt-0.5 h-4 w-4 shrink-0 text-leaf" aria-hidden />
           {job.items.map((i) => `${i.quantity} ${i.unit} ${i.name}`).join(' · ')}
@@ -101,10 +104,10 @@ export function JobCard({ job, mode, onChanged }: { job: DeliveryJob; mode: Mode
           {mode === 'board' && (
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs text-soil-muted">
-                Ready {formatDateTime(job.scheduledFor)}. You’ll see phone numbers and exact addresses after you accept.
+                Due {formatDateTime(job.scheduledFor)}. Taking it shows your name to the customer.
               </p>
               <Button size="lg" loading={busy === 'accept'} onClick={() => run('accept', () => deliveryService.accept(job.id))}>
-                <Check /> Accept delivery
+                <Check /> Take this delivery
               </Button>
             </div>
           )}
@@ -115,7 +118,7 @@ export function JobCard({ job, mode, onChanged }: { job: DeliveryJob; mode: Mode
                 <Package /> I’ve picked it up
               </Button>
               <Button variant="ghost" loading={busy === 'release'} onClick={() => run('release', () => deliveryService.release(job.id))}>
-                <Undo2 /> Give back
+                <Undo2 /> Put back in open list
               </Button>
             </div>
           )}

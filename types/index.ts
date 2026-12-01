@@ -1,4 +1,5 @@
-export type UserRole = 'customer' | 'farmer' | 'delivery' | 'admin';
+/** Admins also do Khet Se's deliveries; there is no separate delivery account. */
+export type UserRole = 'customer' | 'farmer' | 'admin';
 
 export interface User {
   id: string;
@@ -431,34 +432,34 @@ export const groupId = (g: OrderGroup) => (g.id ?? g._id)!;
 export const VEHICLES = ['bicycle', 'bike', 'scooter', 'auto', 'van'] as const;
 export type Vehicle = (typeof VEHICLES)[number];
 
+/** An admin's courier settings (admins do Khet Se's deliveries). */
 export interface PartnerProfile {
   id: string;
   vehicle: Vehicle;
+  /** Optional: open deliveries are listed nearest-first from here. */
   base: { lng: number; lat: number; label: string } | null;
-  serviceRadiusKm: number;
-  isOnline: boolean;
-  maxActiveJobs: number;
-  /** Has a base location, so it can go online. */
-  ready: boolean;
 }
 
+/** Team-wide delivery numbers for the admin panel. */
 export interface PartnerOverview {
   profile: PartnerProfile;
+  openJobs: number;
   activeJobs: number;
-  availableJobs: number;
-  today: { jobs: number; earned: number; km: number };
-  week: { jobs: number; earned: number };
-  cashInHand: number;
+  myActiveJobs: number;
+  today: { jobs: number; km: number; cash: number; myCash: number };
 }
 
 export type JobStatus = 'requested' | 'assigned' | 'out_for_delivery' | 'delivered' | 'cancelled' | 'scheduled';
 
-/** A delivery job. Contact details and exact addresses appear only once it is yours. */
+/** A Khet Se delivery (done by an admin). Phone numbers are hidden once it is finished. */
 export interface DeliveryJob {
   id: string;
   status: JobStatus;
   orderNumber: string;
-  payout: number;
+  /** Admin who has it, if anyone. */
+  courierName: string | null;
+  /** Taken by the viewer. */
+  mine: boolean;
   codAmount: number;
   tripKm: number;
   pickupDistanceKm?: number;

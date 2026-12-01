@@ -3,9 +3,7 @@ import type { DeliveryJob, PartnerOverview, PartnerProfile, Vehicle } from '@/ty
 
 export interface PartnerProfileInput {
   vehicle?: Vehicle;
-  base?: { lng: number; lat: number; label?: string };
-  serviceRadiusKm?: number;
-  isOnline?: boolean;
+  base?: { lng: number; lat: number; label?: string } | null;
 }
 
 export const deliveryService = {
@@ -13,7 +11,9 @@ export const deliveryService = {
   updateProfile: (body: PartnerProfileInput) => api<{ profile: PartnerProfile }>('/delivery/profile', { method: 'PUT', body }),
   overview: () => api<PartnerOverview>('/delivery/overview'),
   available: (page = 1) => apiPage<DeliveryJob>('/delivery/jobs/available', { query: { page, limit: 20 } }),
-  mine: (view: 'active' | 'completed', page = 1) => apiPage<DeliveryJob>('/delivery/jobs', { query: { view, page, limit: 20 } }),
+  /** The team's deliveries in progress or finished; `onlyMine` limits to the viewer's. */
+  mine: (view: 'active' | 'completed', page = 1, onlyMine = false) =>
+    apiPage<DeliveryJob>('/delivery/jobs', { query: { view, page, limit: 20, mine: onlyMine || undefined } }),
   accept: (id: string) => api<{ job: DeliveryJob }>(`/delivery/jobs/${id}/accept`, { method: 'POST' }),
   release: (id: string) => api<{ released: boolean }>(`/delivery/jobs/${id}/release`, { method: 'POST' }),
   pickUp: (id: string) => api<{ job: DeliveryJob }>(`/delivery/jobs/${id}/pickup`, { method: 'POST' }),

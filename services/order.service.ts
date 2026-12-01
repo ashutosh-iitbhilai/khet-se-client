@@ -42,7 +42,7 @@ export const orderService = {
   /** Issue a fresh delivery code (e.g. after it locked from wrong attempts). */
   newCode: (id: string, groupId: string) => api<{ order: Order }>(`/orders/${id}/groups/${groupId}/code`, { method: 'POST' }),
 
-  /** Farmer: hand the delivery to a Khet Se delivery partner, or take it back. */
+  /** Farmer: ask Khet Se to deliver, or take the delivery back. */
   requestPartner: (id: string, groupId: string) =>
     api<{ order: FarmerOrder }>(`/orders/${id}/groups/${groupId}/delivery-partner`, { method: 'POST' }),
   cancelPartnerRequest: (id: string, groupId: string) =>

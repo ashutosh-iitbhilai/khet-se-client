@@ -128,22 +128,6 @@ export default function AdminUserPage() {
         </section>
       )}
 
-      {u.partner && (
-        <section className="border border-line bg-white p-5 text-sm">
-          <h2 className="font-sans text-base font-semibold">Delivery partner</h2>
-          <p className="mt-2">
-            {u.partner.vehicle} · based at {u.partner.base ?? 'not set'} · {u.partner.serviceRadiusKm} km work area · {u.partner.isOnline ? 'online' : 'offline'}
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {Object.entries(u.partner.jobs).map(([s, j]) => (
-              <span key={s} className="border border-line px-3 py-1.5">
-                {s.replace(/_/g, ' ')}: {j.count} · {formatINR(j.payout ?? 0)}
-              </span>
-            ))}
-          </div>
-        </section>
-      )}
-
       <ActionLog actions={u.actions} />
 
       <ReasonDialog

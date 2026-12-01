@@ -13,7 +13,7 @@ import { useFetch } from '@/hooks/useFetch';
 import { formatDateTime } from '@/lib/orderLabels';
 import { adminService } from '@/services/admin.service';
 
-type Role = 'all' | 'customer' | 'farmer' | 'delivery' | 'admin';
+type Role = 'all' | 'customer' | 'farmer' | 'admin';
 
 export default function UsersPage() {
   return (
@@ -67,7 +67,6 @@ function Users_() {
             { value: 'all', label: 'Everyone' },
             { value: 'customer', label: 'Customers' },
             { value: 'farmer', label: 'Farmers' },
-            { value: 'delivery', label: 'Delivery partners' },
             { value: 'admin', label: 'Admins' },
           ]}
         />

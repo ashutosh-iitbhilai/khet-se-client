@@ -16,15 +16,17 @@ export function JobList({
   source,
   empty,
   onAccepted,
+  onlyMine = false,
 }: {
   source: Source;
+  onlyMine?: boolean;
   empty: { icon: LucideIcon; title: string; description: string; action?: React.ReactNode };
   onAccepted?: (job: DeliveryJob) => void;
 }) {
   const [page, setPage] = useState(1);
   const { data, error, loading, reload } = useFetch(
-    ['delivery', 'jobs', source, page],
-    () => (source === 'board' ? deliveryService.available(page) : deliveryService.mine(source === 'active' ? 'active' : 'completed', page)),
+    ['delivery', 'jobs', source, page, onlyMine],
+    () => (source === 'board' ? deliveryService.available(page) : deliveryService.mine(source === 'active' ? 'active' : 'completed', page, onlyMine)),
     // The board refreshes like a live feed; active jobs pick up changes made by the farmer.
     { refetchInterval: source === 'board' ? 20_000 : source === 'active' ? 30_000 : undefined },
   );

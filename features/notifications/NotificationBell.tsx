@@ -11,7 +11,6 @@ import { cn } from '@/lib/utils';
 /** Where each role reads its notifications (inside its own layout). */
 export function notificationsPath(role: User['role']) {
   if (role === 'farmer') return '/farmer/notifications';
-  if (role === 'delivery') return '/delivery/notifications';
   if (role === 'admin') return '/admin/notifications';
   return '/account/notifications';
 }

@@ -256,7 +256,7 @@ function GroupCard({ order, group, onChange, onError }: { order: Order; group: O
             </a>
           )}
         </div>
-        {showCode && <p className="-mt-2 text-xs text-soil-muted">Share this code only when you receive your produce, with the farmer or the delivery partner.</p>}
+        {showCode && <p className="-mt-2 text-xs text-soil-muted">Share this code only when you receive your produce, with the farmer or the Khet Se team.</p>}
 
         <ul className="divide-y divide-line border-y border-line">
           {group.items.map((i) => (

@@ -137,20 +137,20 @@ export function FarmerOrderCard({ order, group, onChanged }: { order: FarmerOrde
               {group.courier ? (
                 <>
                   <p className="flex items-center gap-1.5 font-semibold">
-                    <Bike className="h-4 w-4 text-leaf" aria-hidden /> {group.courier.name}
+                    <Bike className="h-4 w-4 text-leaf" aria-hidden /> Khet Se: {group.courier.name}
                   </p>
                   <p className="text-soil-muted">
                     {VEHICLE_LABEL[group.courier.vehicle]} · {group.status === 'out_for_delivery' ? 'on the way to the customer' : 'coming to pick up'}
                   </p>
                   {group.courier.phone && (
                     <a href={`tel:+91${group.courier.phone}`} className="mt-1 inline-flex items-center gap-1 font-medium text-leaf hover:underline">
-                      <Phone className="h-3.5 w-3.5" aria-hidden /> Call partner
+                      <Phone className="h-3.5 w-3.5" aria-hidden /> Call Khet Se
                     </a>
                   )}
                 </>
               ) : (
                 <p className="flex items-center gap-1.5">
-                  <Loader2 className="h-4 w-4 animate-spin text-leaf" aria-hidden /> Looking for a delivery partner near your farm…
+                  <Loader2 className="h-4 w-4 animate-spin text-leaf" aria-hidden /> Khet Se will deliver this. Waiting for the team to take it…
                 </p>
               )}
             </div>
@@ -204,7 +204,7 @@ export function FarmerOrderCard({ order, group, onChanged }: { order: FarmerOrde
                     <Truck /> I’ll deliver it
                   </Button>
                   <Button size="lg" variant="outline" loading={busy === 'partner'} onClick={() => partnerAction(true)}>
-                    <Bike /> Get a delivery partner
+                    <Bike /> Ask Khet Se to deliver
                   </Button>
                 </>
               )}
@@ -220,7 +220,7 @@ export function FarmerOrderCard({ order, group, onChanged }: { order: FarmerOrde
           )}
 
           {group.status === 'out_for_delivery' && byPartner && (
-            <p className="text-sm text-soil-muted">The delivery partner will collect the customer’s code when they hand it over.</p>
+            <p className="text-sm text-soil-muted">Khet Se will collect the cash and the customer’s code when handing it over.</p>
           )}
 
           {group.status === 'out_for_delivery' && !byPartner && group.codeLocked && (

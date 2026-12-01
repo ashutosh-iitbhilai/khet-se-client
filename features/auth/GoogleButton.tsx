@@ -28,7 +28,7 @@ function GoogleMark() {
  * "Continue with Google". A plain link: the API runs the OAuth flow and sends the browser back
  * signed in. Renders nothing (not even the divider) when Google sign-in isn't configured.
  */
-export function GoogleButton({ role = 'customer', next, label = 'Continue with Google' }: { role?: 'customer' | 'farmer' | 'delivery'; next?: string | null; label?: string }) {
+export function GoogleButton({ role = 'customer', next, label = 'Continue with Google' }: { role?: 'customer' | 'farmer'; next?: string | null; label?: string }) {
   const [enabled, setEnabled] = useState(false);
   useEffect(() => {
     let live = true;

@@ -124,7 +124,7 @@ export default function AdminOrderPage() {
                   <p className="flex items-start gap-2">
                     <Bike className="mt-0.5 h-4 w-4 text-leaf" />
                     <span>
-                      {delivery.mode === 'partner' ? (delivery.partner ? `${delivery.partner} (${delivery.partnerPhone ?? 'no phone'})` : 'Waiting for a partner') : 'Farmer delivers'}
+                      {delivery.mode === 'partner' ? (delivery.partner ? `Khet Se: ${delivery.partner} (${delivery.partnerPhone ?? 'no phone'})` : 'Khet Se delivery, not taken yet') : 'Farmer delivers'}
                       <span className="block text-xs text-soil-muted">
                         {delivery.status.replace(/_/g, ' ')}
                         {delivery.payout ? ` · payout ${formatINR(delivery.payout)}` : ''}

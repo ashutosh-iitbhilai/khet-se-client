@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Bike, ShoppingBasket, Tractor } from 'lucide-react';
+import { ShoppingBasket, Tractor } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FormField } from '@/components/ui/form-field';
@@ -19,14 +19,13 @@ import { GoogleButton } from './GoogleButton';
 const ROLE_OPTIONS = [
   { value: 'customer', label: 'I want to buy', hint: 'Fresh produce delivered', icon: ShoppingBasket },
   { value: 'farmer', label: 'I am a farmer', hint: 'Sell my harvest', icon: Tractor },
-  { value: 'delivery', label: 'I deliver', hint: 'Earn per delivery', icon: Bike },
 ] as const;
 
 export function RegisterForm() {
   const { register: signUp } = useAuth();
   const router = useRouter();
   const requested = useSearchParams().get('role');
-  const initialRole = requested === 'farmer' || requested === 'delivery' ? requested : 'customer';
+  const initialRole = requested === 'farmer' ? 'farmer' : 'customer';
   const [formError, setFormError] = useState<string | null>(null);
 
   const {
@@ -63,7 +62,7 @@ export function RegisterForm() {
 
         <fieldset>
           <legend className="mb-2 text-sm font-medium">How will you use Khet Se?</legend>
-          <div className="grid grid-cols-3 gap-2 sm:gap-3" role="radiogroup">
+          <div className="grid grid-cols-2 gap-2 sm:gap-3" role="radiogroup">
             {ROLE_OPTIONS.map(({ value, label, hint, icon: Icon }) => {
               const active = role === value;
               return (
@@ -87,7 +86,7 @@ export function RegisterForm() {
           </div>
         </fieldset>
 
-        <GoogleButton role={role} label={role === 'farmer' ? 'Sign up as a farmer with Google' : role === 'delivery' ? 'Sign up as a partner with Google' : 'Sign up with Google'} />
+        <GoogleButton role={role} label={role === 'farmer' ? 'Sign up as a farmer with Google' : 'Sign up with Google'} />
 
         <FormField id="name" label={role === 'farmer' ? 'Your full name' : 'Full name'} error={errors.name?.message}>
           <Input id="name" autoComplete="name" invalid={!!errors.name} {...register('name')} />
@@ -100,9 +99,7 @@ export function RegisterForm() {
           hint={
             role === 'farmer'
               ? 'You log in with this number. Customers and our team reach you on it.'
-              : role === 'delivery'
-                ? 'You log in with this number. Farmers and customers call you on it during a delivery.'
-                : 'You log in with this number. We use it for delivery updates.'
+              : 'You log in with this number. We use it for delivery updates.'
           }
         >
           <div className="flex">
@@ -142,7 +139,7 @@ export function RegisterForm() {
         </FormField>
 
         <Button type="submit" size="lg" className="w-full" loading={isSubmitting}>
-          {role === 'farmer' ? 'Create farmer account' : role === 'delivery' ? 'Create delivery partner account' : 'Create account'}
+          {role === 'farmer' ? 'Create farmer account' : 'Create account'}
         </Button>
       </form>
 
