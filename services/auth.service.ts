@@ -4,7 +4,7 @@ import type { AuthResponse, User } from '@/types';
 export interface RegisterPayload {
   name: string;
   phone: string;
-  email?: string;
+  email: string;
   password: string;
   role: 'customer' | 'farmer';
 }

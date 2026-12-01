@@ -44,7 +44,7 @@ export function RegisterForm() {
   const onSubmit = async (values: RegisterValues) => {
     setFormError(null);
     try {
-      const user = await signUp({ ...values, phone: normalizePhone(values.phone), email: values.email || undefined });
+      const user = await signUp({ ...values, phone: normalizePhone(values.phone), email: values.email.trim().toLowerCase() });
       router.push(homeForRole(user.role));
       router.refresh();
     } catch (err) {
@@ -92,14 +92,18 @@ export function RegisterForm() {
           <Input id="name" autoComplete="name" invalid={!!errors.name} {...register('name')} />
         </FormField>
 
+        <FormField id="email" label="Email" error={errors.email?.message} hint="Login codes and password resets are sent here.">
+          <Input id="email" type="email" autoComplete="email" autoCapitalize="none" placeholder="you@example.com" invalid={!!errors.email} {...register('email')} />
+        </FormField>
+
         <FormField
           id="phone"
           label="Mobile number"
           error={errors.phone?.message}
           hint={
             role === 'farmer'
-              ? 'You log in with this number. Customers and our team reach you on it.'
-              : 'You log in with this number. We use it for delivery updates.'
+              ? 'Customers and our team reach you on it. You can also log in with it.'
+              : 'For delivery calls and updates. You can also log in with it.'
           }
         >
           <div className="flex">
@@ -117,10 +121,6 @@ export function RegisterForm() {
               {...register('phone')}
             />
           </div>
-        </FormField>
-
-        <FormField id="email" label="Email (optional)" error={errors.email?.message} hint="Lets you reset your password if you forget it.">
-          <Input id="email" type="email" autoComplete="email" placeholder="you@example.com" invalid={!!errors.email} {...register('email')} />
         </FormField>
 
         <FormField

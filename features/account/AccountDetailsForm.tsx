@@ -18,8 +18,8 @@ const schema = z.object({
   phone: z
     .string()
     .trim()
-    .refine((v) => /^[6-9]\d{9}$/.test(normalizePhone(v)), 'Enter a valid 10-digit mobile number'),
-  email: z.string().trim().email('Enter a valid email').or(z.literal('')),
+    .refine((v) => !v || /^[6-9]\d{9}$/.test(normalizePhone(v)), 'Enter a valid 10-digit mobile number'),
+  email: z.string().trim().min(1, 'Enter your email').email('Enter a valid email'),
 });
 type Values = z.infer<typeof schema>;
 
@@ -41,7 +41,8 @@ export function AccountDetailsForm() {
     setFormError(null);
     setSaved(false);
     try {
-      const { user: updated } = await userService.updateMe({ ...v, phone: normalizePhone(v.phone) });
+      // Accounts made with a code by email may have no mobile yet; an empty field leaves it unset.
+      const { user: updated } = await userService.updateMe({ name: v.name, email: v.email.trim().toLowerCase(), ...(v.phone ? { phone: normalizePhone(v.phone) } : {}) });
       updateUser(updated);
       reset({ name: updated.name, phone: updated.phone ?? '', email: updated.email ?? '' });
       setSaved(true);
@@ -63,7 +64,7 @@ export function AccountDetailsForm() {
           <Input id="phone" type="tel" inputMode="numeric" maxLength={17} invalid={!!errors.phone} {...register('phone')} />
         </div>
       </FormField>
-      <FormField id="email" label="Email (optional)" error={errors.email?.message} hint="You can also log in with it, and we send password-reset links here.">
+      <FormField id="email" label="Email" error={errors.email?.message} hint="Login codes and password resets are sent here. It can be changed, not removed.">
         <Input id="email" type="email" autoComplete="email" placeholder="you@example.com" invalid={!!errors.email} {...register('email')} />
       </FormField>
       <Button type="submit" loading={isSubmitting} disabled={!isDirty}>

@@ -43,8 +43,8 @@ export const resetPasswordSchema = z
 export const registerSchema = z.object({
   role: z.enum(['customer', 'farmer']),
   name: z.string().trim().min(2, 'Name is too short').max(80),
+  email: z.string().trim().min(1, 'Enter your email').email('Enter a valid email'),
   phone: mobile,
-  email: z.string().trim().email('Enter a valid email').or(z.literal('')).optional(),
   password: newPassword,
 });
 
