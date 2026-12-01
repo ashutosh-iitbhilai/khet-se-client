@@ -23,7 +23,7 @@ export function NotificationList() {
   const router = useRouter();
   const [page, setPage] = useState(1);
   const [unreadOnly, setUnreadOnly] = useState(false);
-  const list = useFetch(['notifications', 'list', page, unreadOnly], () => notificationService.list(page, unreadOnly));
+  const list = useFetch(['notifications', 'list', page, unreadOnly], () => notificationService.list(page, unreadOnly), { refetchInterval: 30_000 });
   const [busy, setBusy] = useState(false);
 
   const open = async (n: AppNotification) => {

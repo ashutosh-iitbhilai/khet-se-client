@@ -15,10 +15,10 @@ export function notificationsPath(role: User['role']) {
   return '/account/notifications';
 }
 
-/** Unread count, refreshed every minute and after any change that can create a notification. */
+/** Unread count, refreshed every 15 seconds and after any change that can create a notification. */
 export function useUnreadCount() {
   const { user } = useAuth();
-  const q = useFetch(['notifications', 'count'], () => notificationService.unreadCount(), { enabled: !!user, refetchInterval: 60_000 });
+  const q = useFetch(['notifications', 'count'], () => notificationService.unreadCount(), { enabled: !!user, refetchInterval: 15_000 });
   return user ? (q.data?.unread ?? 0) : 0;
 }
 
