@@ -6,7 +6,8 @@ export interface ProfilePayload {
   experienceYears?: number;
   languages?: string[];
   practices?: FarmingPractice[];
-  organicCertification?: { certificateNumber: string; issuer: string; documentUrl?: string; validUntil?: string };
+  /** null removes the certificate. */
+  organicCertification?: { certificateNumber: string; issuer: string; documentUrl?: string; validUntil?: string } | null;
 }
 
 export interface FarmPayload {

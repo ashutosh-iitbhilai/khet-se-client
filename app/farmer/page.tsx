@@ -10,6 +10,8 @@ import { PageHeader } from '@/features/farmer/FarmerShell';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useFetch } from '@/hooks/useFetch';
 import { farmerService } from '@/services/farmer.service';
+import { onboardingService } from '@/services/onboarding.service';
+import { StatusPanel } from '@/features/onboarding/StatusPanel';
 import { STATUS_LABELS } from '@/lib/labels';
 import { cn } from '@/lib/utils';
 import type { VerificationStatus } from '@/types';
@@ -20,11 +22,13 @@ const statusTone = (s: VerificationStatus) =>
 export default function FarmerOverviewPage() {
   const { user } = useAuth();
   const { data, error, loading, reload } = useFetch(['farmer', 'overview'], () => farmerService.overview(), { refetchInterval: 60_000 });
+  const { data: onboarding } = useFetch(['farmer', 'onboarding'], () => onboardingService.me(), { refetchInterval: 60_000 });
+  const live = onboarding?.application.state === 'ACTIVE';
 
   const steps = data
     ? [
-        { done: data.profileComplete, label: 'Tell customers about yourself', href: '/farmer/farm#about' },
-        { done: data.farmCount > 0, label: 'Pin your farm on the map', href: '/farmer/farm#farm' },
+        { done: !!onboarding && onboarding.application.state !== 'DRAFT' && onboarding.application.state !== 'WITHDRAWN', label: 'Complete and submit your application', href: '/farmer/onboarding' },
+        { done: live, label: 'Get verified by the Khet Se team', href: '/farmer/onboarding?step=review' },
         { done: data.listings.total > 0, label: 'List your first product', href: '/farmer/products/new' },
       ]
     : [];
@@ -56,11 +60,18 @@ export default function FarmerOverviewPage() {
 
       {data && (
         <div className="space-y-8">
-          {data.profileStatus === 'rejected' && (
-            <Alert>
-              <strong>Your profile was not approved, so your produce is hidden from customers.</strong>{' '}
-              {data.profileReviewNote ? `Reason: ${data.profileReviewNote.replace(/[.\s]+$/, '')}. ` : ''}Update your details in Farm Profile, or call Khet Se support to request another review.
-            </Alert>
+          {onboarding && !live && (
+            <div className="space-y-3">
+              <StatusPanel data={onboarding} />
+              <p className="text-sm text-soil-muted">Customers see your produce only after your application and at least one farm are verified.</p>
+              {onboarding.application.editable && (
+                <Button asChild>
+                  <Link href="/farmer/onboarding">
+                    {onboarding.application.state === 'DRAFT' ? 'Continue your application' : 'Update and resubmit'} <ArrowRight />
+                  </Link>
+                </Button>
+              )}
+            </div>
           )}
           {data.organicStatus === 'rejected' && (
             <Alert>

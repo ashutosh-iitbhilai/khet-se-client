@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Boxes, CheckCheck, Inbox, LayoutDashboard, Package, PlusSquare, Settings, Tractor } from 'lucide-react';
+import { Boxes, CheckCheck, ClipboardCheck, Inbox, LayoutDashboard, Package, PlusSquare, Settings, Tractor } from 'lucide-react';
 import { DashboardShell, type NavItem } from '@/components/layout/DashboardShell';
 
 export { PageHeader } from '@/components/layout/DashboardShell';
@@ -13,6 +13,7 @@ const NAV: NavItem[] = [
   { href: '/farmer/inventory', label: 'Inventory', icon: Boxes },
   { href: '/farmer/orders', label: 'Incoming Orders', icon: Inbox, exact: true },
   { href: '/farmer/orders/completed', label: 'Completed Orders', icon: CheckCheck },
+  { href: '/farmer/onboarding', label: 'Verification', icon: ClipboardCheck },
   { href: '/farmer/farm', label: 'Farm Profile', icon: Tractor },
   { href: '/farmer/settings', label: 'Account Settings', icon: Settings },
 ];

@@ -85,7 +85,10 @@ export function ProfileForm({ farmer, onSaved }: { farmer: Farmer; onSaved: (f: 
               documentUrl: v.documentUrl || undefined,
               validUntil: v.validUntil || undefined,
             }
-          : undefined,
+          : // Clearing the number removes an existing certificate.
+            cert.status !== 'unsubmitted'
+            ? null
+            : undefined,
       });
       onSaved(updated);
       reset(v);

@@ -244,7 +244,7 @@ export function FarmForm({ farm, onSaved }: { farm?: Farm; onSaved: (f: Farm) =>
             id="deliveryRadiusKm"
             type="range"
             min={1}
-            max={30}
+            max={50}
             step={1}
             className="w-full accent-leaf"
             {...register('deliveryRadiusKm', { valueAsNumber: true })}
