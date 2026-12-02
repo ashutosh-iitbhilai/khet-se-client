@@ -20,23 +20,24 @@ const RINGS = [2, 5, 10, 20, 30, 50];
  * delivers what they searched for. Counts show how many farms are within each distance; the
  * list and the pins stay in step (hover, click).
  */
-export function SearchMapPanel({ query, label }: { query: Omit<ListingQuery, 'page' | 'limit' | 'sort'>; label: string }) {
+export function SearchMapPanel({ query, label, startKm }: { query: Omit<ListingQuery, 'page' | 'limit' | 'sort'>; label: string; startKm?: number }) {
   const { data, error, loading, reload } = useFetch(['market', 'listings-map', query], () => marketplaceService.listingsMap(query));
   const [radiusKm, setRadiusKm] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   const maxKm = data?.radiusKm ?? 50;
-  const rings = useMemo(() => RINGS.filter((r) => r < maxKm).concat(maxKm), [maxKm]);
+  const rings = useMemo(() => [...new Set(RINGS.filter((r) => r < maxKm).concat(startKm && startKm < maxKm ? [startKm] : [], maxKm))].sort((a, b) => a - b), [maxKm, startKm]);
   const countWithin = (km: number) => data?.farms.filter((f) => f.distanceKm <= km).length ?? 0;
 
-  // Start at the smallest ring that has a farm, so the first view is useful.
+  // Start at the distance the product list searched, so both show the same farms; otherwise at
+  // the smallest ring that has a farm.
   useEffect(() => {
     if (!data) return;
-    setRadiusKm(rings.find((r) => countWithin(r) > 0) ?? maxKm);
+    setRadiusKm(startKm && startKm <= maxKm ? startKm : (rings.find((r) => countWithin(r) > 0) ?? maxKm));
     setSelectedId(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data]);
+  }, [data, startKm]);
 
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (loading && !data) return <Skeleton className="h-[420px]" />;

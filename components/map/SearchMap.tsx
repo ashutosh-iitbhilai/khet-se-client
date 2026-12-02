@@ -40,7 +40,23 @@ function farmIcon(count: number, inside: boolean, active: boolean) {
 function Camera({ center, radiusKm, selected }: { center: L.LatLngExpression; radiusKm: number; selected: MapFarm | null }) {
   const map = useMap();
   useEffect(() => {
-    map.fitBounds(L.latLng(center).toBounds(radiusKm * 2000), { padding: [24, 24], animate: true });
+    // The map can mount before its box has its final size (it loads in after the page), so fit
+    // again whenever the box is resized; otherwise the circle is fitted into a tiny view.
+    const fit = () => {
+      map.invalidateSize();
+      map.fitBounds(L.latLng(center).toBounds(radiusKm * 2000), { padding: [24, 24], animate: false });
+    };
+    fit();
+    let last = '';
+    const ro = new ResizeObserver(([e]) => {
+      const size = `${Math.round(e!.contentRect.width)}x${Math.round(e!.contentRect.height)}`;
+      if (size !== last && e!.contentRect.width > 0) {
+        last = size;
+        fit();
+      }
+    });
+    ro.observe(map.getContainer());
+    return () => ro.disconnect();
   }, [map, center, radiusKm]);
   useEffect(() => {
     if (selected) map.flyTo([selected.location.lat, selected.location.lng], Math.max(map.getZoom(), 13), { duration: 0.6 });
@@ -52,8 +68,9 @@ export default function SearchMap({ data, radiusKm, selectedId, hoveredId, onSel
   const center = useMemo<[number, number]>(() => [data.center.lat, data.center.lng], [data.center.lat, data.center.lng]);
   const selected = data.farms.find((f) => f.id === selectedId) ?? null;
 
+  // No wheel zoom: scrolling the page over the map must not zoom it (use + and −).
   return (
-    <MapContainer center={center} zoom={11} scrollWheelZoom className="h-full w-full">
+    <MapContainer center={center} zoom={11} scrollWheelZoom={false} className="h-full w-full">
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"

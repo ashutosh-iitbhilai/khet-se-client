@@ -150,7 +150,7 @@ export function ProductBrowser({ location }: { location: CustomerLocation }) {
         </div>
         {mapOpen && (
           <div className="mb-6">
-            <SearchMapPanel query={mapQuery} label={matchLabel} />
+            <SearchMapPanel query={mapQuery} label={matchLabel} startKm={data?.meta.radiusKm} />
           </div>
         )}
         <RadiusNote meta={data?.meta} what="farms" />
