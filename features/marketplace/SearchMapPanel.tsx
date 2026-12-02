@@ -3,12 +3,14 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { MapPin, Store } from 'lucide-react';
+import { Maximize2, Minimize2, MapPin, Navigation, Store } from 'lucide-react';
 import { ErrorState, Skeleton } from '@/components/ui/states';
 import { useFetch } from '@/hooks/useFetch';
 import { cn, formatINR } from '@/lib/utils';
 import { UNIT_LABELS } from '@/lib/labels';
 import { marketplaceService, type ListingQuery } from '@/services/marketplace.service';
+
+import { googleDirectionsUrl } from '@/lib/maps';
 
 const SearchMap = dynamic(() => import('@/components/map/SearchMap'), { ssr: false, loading: () => <Skeleton className="h-full w-full" /> });
 
@@ -25,6 +27,7 @@ export function SearchMapPanel({ query, label, startKm }: { query: Omit<ListingQ
   const [radiusKm, setRadiusKm] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [big, setBig] = useState(false);
 
   const maxKm = data?.radiusKm ?? 50;
   const rings = useMemo(() => [...new Set(RINGS.filter((r) => r < maxKm).concat(startKm && startKm < maxKm ? [startKm] : [], maxKm))].sort((a, b) => a - b), [maxKm, startKm]);
@@ -75,10 +78,16 @@ export function SearchMapPanel({ query, label, startKm }: { query: Omit<ListingQ
       </header>
 
       <div className="px-4 pt-3">
-        <label htmlFor="map-radius" className="flex items-center justify-between text-xs font-medium text-soil-muted">
-          <span>Circle around you</span>
-          <span className="text-soil">{radiusKm} km</span>
-        </label>
+        <div className="flex items-center justify-between text-xs font-medium text-soil-muted">
+          <label htmlFor="map-radius">Circle around you</label>
+          <span className="flex items-center gap-3">
+            <span className="text-soil">{radiusKm} km</span>
+            <button type="button" onClick={() => setBig((b) => !b)} className="inline-flex items-center gap-1 text-leaf hover:underline" aria-pressed={big}>
+              {big ? <Minimize2 className="h-3.5 w-3.5" aria-hidden /> : <Maximize2 className="h-3.5 w-3.5" aria-hidden />}
+              {big ? 'Smaller map' : 'Bigger map'}
+            </button>
+          </span>
+        </div>
         <input
           id="map-radius"
           type="range"
@@ -92,10 +101,10 @@ export function SearchMapPanel({ query, label, startKm }: { query: Omit<ListingQ
       </div>
 
       <div className="grid gap-0 lg:grid-cols-[1fr_320px]">
-        <div className="relative z-0 h-[360px] lg:h-[460px]">
+        <div className={cn('relative z-0', big ? 'h-[75vh]' : 'h-[360px] lg:h-[460px]')}>
           <SearchMap data={data} radiusKm={radiusKm} selectedId={selectedId} hoveredId={hoveredId} onSelect={setSelectedId} onHover={setHoveredId} />
         </div>
-        <ul className="max-h-[460px] divide-y divide-line overflow-y-auto border-t border-line lg:border-l lg:border-t-0">
+        <ul className={cn('divide-y divide-line overflow-y-auto border-t border-line lg:border-l lg:border-t-0', big ? 'max-h-[75vh]' : 'max-h-[460px]')}>
           {data.farms.length === 0 && (
             <li className="flex flex-col items-center gap-2 p-6 text-center text-sm text-soil-muted">
               <Store className="h-6 w-6" aria-hidden />
@@ -130,9 +139,14 @@ export function SearchMapPanel({ query, label, startKm }: { query: Omit<ListingQ
                     {f.listingCount > 3 && ` · +${f.listingCount - 3} more`}
                   </span>
                 </button>
-                <Link href={`/farmers/${f.farmer.id}`} className="mt-1 inline-block text-xs font-medium text-leaf hover:underline">
-                  View farm →
-                </Link>
+                <span className="mt-1 flex flex-wrap gap-3 text-xs font-medium">
+                  <Link href={`/farmers/${f.farmer.id}`} className="text-leaf hover:underline">
+                    View farm →
+                  </Link>
+                  <a href={googleDirectionsUrl(data.center, f.location)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[#1a73e8] hover:underline">
+                    <Navigation className="h-3 w-3" aria-hidden /> Directions
+                  </a>
+                </span>
               </li>
             );
           })}
