@@ -115,7 +115,7 @@ export function OtpResetForm({ onDone }: { onDone: (user: User) => void }) {
             </Alert>
           )}
           <div className="-mt-3 flex items-center justify-between text-sm">
-            <span className="text-soil-muted">If this email has an account, a code was sent to {step.sentTo}. Check spam too.</span>
+            <span className="text-soil-muted">If this email has an account, a code was sent to {step.sentTo}.</span>
             <button
               type="button"
               className="shrink-0 pl-3 font-medium text-leaf hover:underline"
@@ -127,6 +127,9 @@ export function OtpResetForm({ onDone }: { onDone: (user: User) => void }) {
               Change email
             </button>
           </div>
+          <p className="-mt-3 text-xs text-soil-muted">
+            The email can take a minute or two; check Spam and Promotions too. If you asked again, the code from any of your last emails works for 10 minutes.
+          </p>
           <FormField id="reset-code" label="6-digit code" error={fieldErrors.code}>
             <Input
               id="reset-code"
