@@ -44,6 +44,7 @@ interface Envelope {
   success: true;
   data: unknown;
   meta?: PageMeta;
+  summary?: unknown;
 }
 
 /**
@@ -134,4 +135,10 @@ export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T
 export async function apiPage<T>(path: string, opts: RequestOptions = {}): Promise<Paginated<T>> {
   const payload = await request(path, opts);
   return { items: payload.data as T[], meta: payload.meta as PageMeta };
+}
+
+/** For list endpoints that also return a `summary` next to `data` and `meta`. */
+export async function apiPageWithSummary<T, S>(path: string, opts: RequestOptions = {}): Promise<Paginated<T> & { summary: S }> {
+  const payload = await request(path, opts);
+  return { items: payload.data as T[], meta: payload.meta as PageMeta, summary: payload.summary as S };
 }

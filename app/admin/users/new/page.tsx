@@ -84,7 +84,7 @@ export default function NewAccountPage() {
             {created.welcomeEmailSent ? (
               <Alert tone="success">A welcome email with these steps was sent to {created.email}.</Alert>
             ) : (
-              <Alert>The welcome email could not be sent. Tell them how to log in yourself.</Alert>
+              <Alert>The welcome email could not be sent yet. It will be retried automatically (see Email Log); you can also tell them how to log in.</Alert>
             )}
           </div>
           <div className="mt-6 flex flex-wrap gap-3">

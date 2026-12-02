@@ -1,4 +1,4 @@
-import { api, apiPage, type Paginated } from '@/lib/api';
+import { api, apiPage, apiPageWithSummary, type Paginated } from '@/lib/api';
 import type { GroupStatus, Order, OrderStatus, PaymentStatus, UserRole, VerificationStatus } from '@/types';
 
 export interface AdminOverview {
@@ -64,6 +64,16 @@ export interface VerificationItem {
   waitingSince: string;
 }
 
+export interface EmailLogRow {
+  id: string; kind: string; to: string; subject: string; provider: string; providerId?: string;
+  status: 'sent' | 'failed' | 'logged'; error?: string; at: string;
+}
+export interface EmailLogSummary {
+  last24h: Partial<Record<'sent' | 'failed' | 'logged', number>>;
+  queue: { channel: string; status: string; count: number }[];
+  queueFailures: { id: string; template: string; to: string; attempts: number; error?: string; at: string }[];
+}
+
 export type VerificationDecision = {
   profile?: 'verified' | 'info' | 'rejected' | 'suspended';
   farm?: { id: string; decision: 'verified' | 'info' | 'rejected' };
@@ -99,6 +109,8 @@ export const adminService = {
   user: (id: string) => api<{ user: AdminUserDetail }>(`/admin/users/${id}`),
   createUser: (body: { name: string; email: string; phone: string; role: 'customer' | 'farmer' }) =>
     api<{ user: { id: string; name: string; email: string; phone: string; role: UserRole }; welcomeEmailSent: boolean }>('/admin/users', { method: 'POST', body }),
+  emails: (query: { status?: string; q?: string; page?: number }) =>
+    apiPageWithSummary<EmailLogRow, EmailLogSummary>('/admin/emails', { query: { ...query, limit: 30 } }),
   setStatus: (id: string, status: 'active' | 'suspended', reason: string) => api(`/admin/users/${id}/status`, { method: 'PATCH', body: { status, reason } }),
   verification: (kind: 'all' | 'profile' | 'organic' | 'closed', page = 1) => apiPage<VerificationItem>('/admin/verification', { query: { kind, page, limit: 20 } }),
   decide: (farmerId: string, body: VerificationDecision) =>
