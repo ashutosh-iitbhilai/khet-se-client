@@ -6,7 +6,7 @@ export interface RegisterPayload {
   phone: string;
   email: string;
   password: string;
-  role: 'customer' | 'farmer';
+  role: 'customer' | 'farmer' | 'delivery';
   /** Code emailed by registerCode, proving the address. */
   code?: string;
 }

@@ -78,6 +78,10 @@ export interface AdminUserDetail extends Omit<AdminUserRow, 'farmer'> {
     addresses: { label: string; line1: string; landmark?: string; city: string; pincode: string }[];
     totals: { orders: number; spent: number };
   };
+  partner?: {
+    approved: boolean; approvedAt?: string | null; vehicle: string; online: boolean; lastSeenAt?: string;
+    location: { lng: number; lat: number } | null; activeJobs: number; delivered: number; earned: number; cashCollected: number; km: number;
+  };
   farmer?: {
     id: string; bio?: string; experienceYears?: number; practices: string[]; profileStatus: VerificationStatus; profileReviewNote?: string;
     organicCertification: OrganicCert; ratingAvg: number; ratingCount: number; activeListings: number;
@@ -156,11 +160,13 @@ export const adminService = {
   overview: () => api<AdminOverview>('/admin/overview'),
   users: (query: Q) => apiPage<AdminUserRow>('/admin/users', { query }),
   user: (id: string) => api<{ user: AdminUserDetail }>(`/admin/users/${id}`),
-  createUser: (body: { name: string; email: string; phone: string; role: 'customer' | 'farmer' }) =>
+  createUser: (body: { name: string; email: string; phone: string; role: 'customer' | 'farmer' | 'delivery' }) =>
     api<{ user: { id: string; name: string; email: string; phone: string; role: UserRole }; welcomeEmailSent: boolean }>('/admin/users', { method: 'POST', body }),
   analytics: (days: number) => api<AdminAnalytics>('/admin/analytics', { query: { days } }),
   emails: (query: { status?: string; q?: string; page?: number }) =>
     apiPageWithSummary<EmailLogRow, EmailLogSummary>('/admin/emails', { query: { ...query, limit: 30 } }),
+  /** Approve a delivery partner (offers start reaching them) or withdraw the approval. */
+  setPartnerApproval: (id: string, approved: boolean, note?: string) => api<{ id: string; approved: boolean }>(`/admin/users/${id}/delivery-partner`, { method: 'PATCH', body: { approved, note } }),
   setStatus: (id: string, status: 'active' | 'suspended', reason: string) => api(`/admin/users/${id}/status`, { method: 'PATCH', body: { status, reason } }),
   verification: (kind: 'all' | 'profile' | 'organic' | 'closed', page = 1) => apiPage<VerificationItem>('/admin/verification', { query: { kind, page, limit: 20 } }),
   decide: (farmerId: string, body: VerificationDecision) =>

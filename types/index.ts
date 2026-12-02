@@ -1,5 +1,5 @@
 /** Admins also do Khet Se's deliveries; there is no separate delivery account. */
-export type UserRole = 'customer' | 'farmer' | 'admin';
+export type UserRole = 'customer' | 'farmer' | 'delivery' | 'admin';
 
 export interface User {
   id: string;
@@ -439,21 +439,40 @@ export const groupId = (g: OrderGroup) => (g.id ?? g._id)!;
 export const VEHICLES = ['bicycle', 'bike', 'scooter', 'auto', 'van'] as const;
 export type Vehicle = (typeof VEHICLES)[number];
 
-/** An admin's courier settings (admins do Khet Se's deliveries). */
+/** A delivery partner's (or delivering admin's) settings and live state. */
 export interface PartnerProfile {
   id: string;
   vehicle: Vehicle;
-  /** Optional: open deliveries are listed nearest-first from here. */
+  /** Optional: admins' open deliveries are listed nearest-first from here. */
   base: { lng: number; lat: number; label: string } | null;
+  /** Approved by the Khet Se team: only then do offers come. */
+  approved?: boolean;
+  online?: boolean;
+  /** Online with a recent location, so offers can reach them. */
+  reachable?: boolean;
+  lastSeenAt?: string;
+  location?: { lng: number; lat: number; accuracyM?: number } | null;
+  maxActiveJobs?: number;
 }
 
-/** Team-wide delivery numbers for the admin panel. */
+/** Delivery numbers: a partner's own day; admins also get the team's. */
 export interface PartnerOverview {
   profile: PartnerProfile;
-  openJobs: number;
-  activeJobs: number;
+  openOffers: number;
   myActiveJobs: number;
-  today: { jobs: number; km: number; cash: number; myCash: number };
+  myToday: { jobs: number; km: number; earned: number; cash: number };
+  // Admins only:
+  openJobs?: number;
+  activeJobs?: number;
+  partnersOnline?: number;
+  today?: { jobs: number; km: number; cash: number; myCash: number };
+}
+
+/** An offer to a partner (open), or one that someone else took / the farmer withdrew (gone). */
+export type DeliveryOffer = DeliveryJob & { offeredAt?: string };
+export interface DeliveryOffers {
+  open: DeliveryOffer[];
+  gone: (DeliveryOffer & { outcome: 'taken' | 'withdrawn' })[];
 }
 
 export type JobStatus = 'requested' | 'assigned' | 'out_for_delivery' | 'delivered' | 'cancelled' | 'scheduled';
@@ -468,6 +487,10 @@ export interface DeliveryJob {
   /** Taken by the viewer. */
   mine: boolean;
   codAmount: number;
+  /** What the partner earns for it (₹). */
+  payout: number;
+  /** Admins: how far dispatch has got. */
+  dispatch?: { wave: number; offered: number; skipped: number };
   tripKm: number;
   pickupDistanceKm?: number;
   scheduledFor: string;

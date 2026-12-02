@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ArrowLeft, CheckCircle2, ShoppingBasket, Sprout } from 'lucide-react';
+import { ArrowLeft, Bike, CheckCircle2, ShoppingBasket, Sprout } from 'lucide-react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils';
 import { adminService } from '@/services/admin.service';
 
 const schema = z.object({
-  role: z.enum(['customer', 'farmer']),
+  role: z.enum(['customer', 'farmer', 'delivery']),
   name: z.string().trim().min(2, 'Name is too short').max(80),
   email: z.string().trim().min(1, 'Enter their email').email('Enter a valid email'),
   phone: z
@@ -31,9 +31,10 @@ type Values = z.infer<typeof schema>;
 const ROLES = [
   { value: 'farmer' as const, label: 'Farmer', hint: 'Sells produce. Completes verification after logging in.', icon: Sprout },
   { value: 'customer' as const, label: 'Customer', hint: 'Orders produce.', icon: ShoppingBasket },
+  { value: 'delivery' as const, label: 'Delivery partner', hint: 'Delivers orders. Approved straight away.', icon: Bike },
 ];
 
-type Created = { id: string; name: string; email: string; role: 'customer' | 'farmer'; welcomeEmailSent: boolean };
+type Created = { id: string; name: string; email: string; role: 'customer' | 'farmer' | 'delivery'; welcomeEmailSent: boolean };
 
 /** An admin makes a farmer or customer account for someone who can't sign up themselves. */
 export default function NewAccountPage() {
@@ -73,7 +74,7 @@ export default function NewAccountPage() {
         <div className="max-w-2xl border border-line bg-white p-6">
           <CheckCircle2 className="h-8 w-8 text-leaf" aria-hidden />
           <h1 className="mt-3 text-2xl font-semibold">
-            {created.role === 'farmer' ? 'Farmer' : 'Customer'} account created for {created.name}
+            {created.role === 'farmer' ? 'Farmer' : created.role === 'delivery' ? 'Delivery partner' : 'Customer'} account created for {created.name}
           </h1>
           <p className="mt-2 text-sm text-soil-muted">
             They log in at the login page with <strong className="text-soil">Code by email</strong> using {created.email}. To use a password, they choose “Forgot
@@ -108,12 +109,12 @@ export default function NewAccountPage() {
   return (
     <>
       {back}
-      <PageHeader title="New account" description="For farmers or customers who can’t sign up themselves. Admin accounts are made from the server only." />
+      <PageHeader title="New account" description="For farmers, customers or delivery partners who can’t sign up themselves. Admin accounts are made from the server only." />
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="max-w-2xl space-y-5 border border-line bg-white p-6">
         {formError && <Alert>{formError}</Alert>}
         <fieldset>
           <legend className="mb-2 text-sm font-medium">Account type</legend>
-          <div className="grid grid-cols-2 gap-2 sm:gap-3" role="radiogroup" aria-label="Account type">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3" role="radiogroup" aria-label="Account type">
             {ROLES.map(({ value, label, hint, icon: Icon }) => {
               const active = role === value;
               return (

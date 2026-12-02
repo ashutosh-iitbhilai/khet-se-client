@@ -78,6 +78,7 @@ function Users_() {
             { value: 'all', label: 'Everyone' },
             { value: 'customer', label: 'Customers' },
             { value: 'farmer', label: 'Farmers' },
+            { value: 'delivery', label: 'Delivery partners' },
             { value: 'admin', label: 'Admins' },
           ]}
         />

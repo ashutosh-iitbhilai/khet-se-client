@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, MailCheck, ShoppingBasket, Tractor } from 'lucide-react';
+import { ArrowLeft, Bike, MailCheck, ShoppingBasket, Tractor } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FormField } from '@/components/ui/form-field';
@@ -24,13 +24,14 @@ type Confirm = { values: RegisterValues; sentTo: string; devCode?: string };
 const ROLE_OPTIONS = [
   { value: 'customer', label: 'I want to buy', hint: 'Fresh produce delivered', icon: ShoppingBasket },
   { value: 'farmer', label: 'I am a farmer', hint: 'Sell my harvest', icon: Tractor },
+  { value: 'delivery', label: 'I deliver', hint: 'Earn by delivering', icon: Bike },
 ] as const;
 
 export function RegisterForm() {
   const { register: signUp } = useAuth();
   const router = useRouter();
   const requested = useSearchParams().get('role');
-  const initialRole = requested === 'farmer' ? 'farmer' : 'customer';
+  const initialRole = requested === 'farmer' || requested === 'delivery' ? requested : 'customer';
   const [formError, setFormError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
 
@@ -99,7 +100,7 @@ export function RegisterForm() {
 
         <fieldset>
           <legend className="mb-2 text-sm font-medium">How will you use Khet Se?</legend>
-          <div className="grid grid-cols-2 gap-2 sm:gap-3" role="radiogroup">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3" role="radiogroup">
             {ROLE_OPTIONS.map(({ value, label, hint, icon: Icon }) => {
               const active = role === value;
               return (
@@ -123,9 +124,14 @@ export function RegisterForm() {
           </div>
         </fieldset>
 
-        <GoogleButton role={role} label={role === 'farmer' ? 'Sign up as a farmer with Google' : 'Sign up with Google'} />
+        {role !== 'delivery' && <GoogleButton role={role} label={role === 'farmer' ? 'Sign up as a farmer with Google' : 'Sign up with Google'} />}
+        {role === 'delivery' && (
+          <p className="border-l-4 border-turmeric bg-amber-50 px-3 py-2 text-xs">
+            After you sign up, the Khet Se team checks your details and approves you. Then go online in the app to get delivery offers near you.
+          </p>
+        )}
 
-        <FormField id="name" label={role === 'farmer' ? 'Your full name' : 'Full name'} error={errors.name?.message}>
+        <FormField id="name" label={role === 'customer' ? 'Full name' : 'Your full name'} error={errors.name?.message}>
           <Input id="name" autoComplete="name" invalid={!!errors.name} {...register('name')} />
         </FormField>
 
@@ -140,7 +146,9 @@ export function RegisterForm() {
           hint={
             role === 'farmer'
               ? 'Customers and our team reach you on it. You can also log in with it.'
-              : 'For delivery calls and updates. You can also log in with it.'
+              : role === 'delivery'
+                ? 'Farmers and customers call you on it during a delivery. You can also log in with it.'
+                : 'For delivery calls and updates. You can also log in with it.'
           }
         >
           <div className="flex">
@@ -176,7 +184,7 @@ export function RegisterForm() {
         </FormField>
 
         <Button type="submit" size="lg" className="w-full" loading={isSubmitting}>
-          {role === 'farmer' ? 'Continue as farmer' : 'Continue'}
+          {role === 'farmer' ? 'Continue as farmer' : role === 'delivery' ? 'Continue as delivery partner' : 'Continue'}
         </Button>
       </form>
 
@@ -252,7 +260,7 @@ function ConfirmEmail({ confirm, onBack, onCode }: { confirm: Confirm; onBack: (
       <MailCheck className="h-8 w-8 text-leaf" aria-hidden />
       <h1 className="mt-3 text-3xl font-semibold">Confirm your email</h1>
       <p className="mt-2 text-sm text-soil-muted">
-        We sent a 6-digit code to <strong className="text-soil">{email}</strong>. Enter it to create your {confirm.values.role === 'farmer' ? 'farmer ' : ''}account.
+        We sent a 6-digit code to <strong className="text-soil">{email}</strong>. Enter it to create your {confirm.values.role === 'farmer' ? 'farmer ' : confirm.values.role === 'delivery' ? 'delivery partner ' : ''}account.
       </p>
 
       <form
@@ -292,7 +300,7 @@ function ConfirmEmail({ confirm, onBack, onCode }: { confirm: Confirm; onBack: (
           )}
         </div>
         <Button type="submit" size="lg" className="w-full" loading={busy}>
-          {confirm.values.role === 'farmer' ? 'Create farmer account' : 'Create account'}
+          {confirm.values.role === 'farmer' ? 'Create farmer account' : confirm.values.role === 'delivery' ? 'Create delivery partner account' : 'Create account'}
         </Button>
       </form>
     </div>

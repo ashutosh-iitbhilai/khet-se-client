@@ -38,7 +38,7 @@ function DeliveriesView() {
     <>
       <PageHeader
         title="Deliveries"
-        description="Orders farmers handed to Khet Se. Take one, pick it up at the farm, collect the cash and confirm with the customer’s code."
+        description="Orders farmers handed to Khet Se. They are offered to the nearest delivery partners first; take one yourself when nobody is around."
         action={
           <Button asChild variant="outline">
             <Link href="/admin/deliveries/courier">
@@ -50,10 +50,10 @@ function DeliveriesView() {
 
       {o ? (
         <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Stat icon={Inbox} label="Open" value={String(o.openJobs)} hint="Waiting for someone to take them" />
-          <Stat icon={Truck} label="In progress" value={String(o.activeJobs)} hint={`${o.myActiveJobs} with you`} />
-          <Stat icon={CheckCircle2} label="Delivered today" value={String(o.today.jobs)} hint={`${o.today.km} km farm to customer`} />
-          <Stat icon={Banknote} label="Cash collected today" value={formatINR(o.today.cash)} hint={`${formatINR(o.today.myCash)} by you, to count in`} />
+          <Stat icon={Inbox} label="Open" value={String(o.openJobs ?? 0)} hint={`Offered to partners nearby · ${o.partnersOnline ?? 0} partners online now`} />
+          <Stat icon={Truck} label="In progress" value={String(o.activeJobs ?? 0)} hint={`${o.myActiveJobs} with you`} />
+          <Stat icon={CheckCircle2} label="Delivered today" value={String(o.today?.jobs ?? 0)} hint={`${o.today?.km ?? 0} km farm to customer`} />
+          <Stat icon={Banknote} label="Cash collected today" value={formatINR(o.today?.cash ?? 0)} hint={`${formatINR(o.today?.myCash ?? 0)} by you, to count in`} />
         </div>
       ) : (
         <Skeleton className="mb-6 h-28" />

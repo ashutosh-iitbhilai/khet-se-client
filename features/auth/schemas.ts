@@ -41,7 +41,7 @@ export const resetPasswordSchema = z
   .refine((v) => v.password === v.confirm, { path: ['confirm'], message: 'Passwords do not match' });
 
 export const registerSchema = z.object({
-  role: z.enum(['customer', 'farmer']),
+  role: z.enum(['customer', 'farmer', 'delivery']),
   name: z.string().trim().min(2, 'Name is too short').max(80),
   email: z.string().trim().min(1, 'Enter your email').email('Enter a valid email'),
   phone: mobile,

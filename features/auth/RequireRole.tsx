@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from './AuthProvider';
 import type { UserRole } from '@/types';
 
-const ROLE_NAMES: Record<UserRole, string> = { customer: 'customer', farmer: 'farmer', admin: 'admin' };
+const ROLE_NAMES: Record<UserRole, string> = { customer: 'customer', farmer: 'farmer', delivery: 'delivery partner', admin: 'admin' };
 
 /**
  * Client-side gate for role dashboards. The API enforces the same rules,

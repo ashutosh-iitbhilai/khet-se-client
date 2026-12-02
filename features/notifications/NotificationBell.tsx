@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 export function notificationsPath(role: User['role']) {
   if (role === 'farmer') return '/farmer/notifications';
   if (role === 'admin') return '/admin/notifications';
+  if (role === 'delivery') return '/delivery/notifications';
   return '/account/notifications';
 }
 

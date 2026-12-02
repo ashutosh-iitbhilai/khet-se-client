@@ -19,7 +19,7 @@ type Mode = 'board' | 'active' | 'history';
  * One Khet Se delivery, as an admin sees it: open (take it), in progress (pick up → customer's
  * code; any admin can act, the card says who has it) or finished.
  */
-export function JobCard({ job, mode, onChanged }: { job: DeliveryJob; mode: Mode; onChanged: (accepted?: DeliveryJob) => void }) {
+export function JobCard({ job, mode, onChanged, partner = false }: { job: DeliveryJob; mode: Mode; onChanged: (accepted?: DeliveryJob) => void; partner?: boolean }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [code, setCode] = useState('');
@@ -49,8 +49,13 @@ export function JobCard({ job, mode, onChanged }: { job: DeliveryJob; mode: Mode
             {job.orderNumber} · {job.itemCount} {job.itemCount === 1 ? 'item' : 'items'}
             {mode === 'board' && job.pickupDistanceKm !== undefined ? ` · pickup ${formatKm(job.pickupDistanceKm)} from your base` : ''}
           </p>
-          {job.courierName && (
+          {job.courierName && !partner && (
             <p className="mt-0.5 text-xs font-medium text-leaf-dark">{job.mine ? 'You have this delivery' : `With ${job.courierName}`}</p>
+          )}
+          {job.dispatch && job.status === 'requested' && (
+            <p className="mt-0.5 text-xs text-soil-muted">
+              Offered to {job.dispatch.offered} partner{job.dispatch.offered === 1 ? '' : 's'} nearby{job.dispatch.skipped ? `, ${job.dispatch.skipped} skipped` : ''}
+            </p>
           )}
         </div>
         <div className="flex items-center gap-2">
@@ -59,6 +64,7 @@ export function JobCard({ job, mode, onChanged }: { job: DeliveryJob; mode: Mode
               <Banknote className="h-3 w-3" aria-hidden /> {job.status === 'delivered' ? 'Collected' : 'Collect'} {formatINR(job.codAmount)}
             </Badge>
           )}
+          {partner && <Badge tone="green">{job.status === 'delivered' ? 'Earned' : 'You earn'} {formatINR(job.payout)}</Badge>}
           {mode !== 'board' && <Badge tone={st.tone}>{st.label}</Badge>}
         </div>
       </header>
@@ -118,7 +124,7 @@ export function JobCard({ job, mode, onChanged }: { job: DeliveryJob; mode: Mode
                 <Package /> I’ve picked it up
               </Button>
               <Button variant="ghost" loading={busy === 'release'} onClick={() => run('release', () => deliveryService.release(job.id))}>
-                <Undo2 /> Put back in open list
+                <Undo2 /> {partner ? 'Give it back' : 'Put back in open list'}
               </Button>
             </div>
           )}

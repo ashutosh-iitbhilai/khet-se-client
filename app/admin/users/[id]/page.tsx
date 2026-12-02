@@ -12,7 +12,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { useFetch } from '@/hooks/useFetch';
 import { GROUP_STATUS, ORDER_STATUS, PAYMENT_STATUS, formatDateTime } from '@/lib/orderLabels';
 import { formatINR } from '@/lib/utils';
-import { adminService } from '@/services/admin.service';
+import { adminService, type AdminUserDetail } from '@/services/admin.service';
 import { ActionLog } from '@/features/admin/ActionLog';
 
 export default function AdminUserPage() {
@@ -62,6 +62,8 @@ export default function AdminUserPage() {
             ))}
         </div>
       </section>
+
+      {u.partner && <PartnerSection userId={u.id} p={u.partner} onChanged={reload} />}
 
       {u.farmer && (
         <section className="border border-line bg-white p-5">
@@ -140,5 +142,57 @@ export default function AdminUserPage() {
         onConfirm={(reason) => adminService.setStatus(u.id, dialog === 'suspend' ? 'suspended' : 'active', reason)}
       />
     </div>
+  );
+}
+
+function PartnerSection({ userId, p, onChanged }: { userId: string; p: NonNullable<AdminUserDetail['partner']>; onChanged: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const toggle = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await adminService.setPartnerApproval(userId, !p.approved);
+      onChanged();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="border border-line bg-white p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <h2 className="font-sans text-base font-semibold">Delivery partner</h2>
+          <Badge tone={p.approved ? 'green' : 'amber'}>{p.approved ? 'Approved' : 'Waiting for approval'}</Badge>
+          <Badge tone={p.online ? 'green' : 'neutral'}>{p.online ? 'Online now' : 'Offline'}</Badge>
+        </div>
+        <Button variant={p.approved ? 'outline' : 'primary'} loading={busy} onClick={toggle}>
+          {p.approved ? (
+            <>
+              <Ban /> Remove approval
+            </>
+          ) : (
+            <>
+              <CheckCircle2 /> Approve partner
+            </>
+          )}
+        </Button>
+      </div>
+      {!p.approved && <p className="mt-2 text-sm text-soil-muted">Check their ID and vehicle before approving. Only approved partners are offered deliveries.</p>}
+      {error && <p className="mt-2 text-sm text-danger">{error}</p>}
+      <p className="mt-3 text-sm">
+        {p.vehicle} · {p.activeJobs} in progress · {p.delivered} delivered ({p.km} km) · earned {formatINR(p.earned)} · cash collected {formatINR(p.cashCollected)}
+      </p>
+      {p.location && (
+        <p className="mt-1 flex items-center gap-1.5 text-sm text-soil-muted">
+          <MapPin className="h-4 w-4 text-leaf" aria-hidden /> Last location{p.lastSeenAt ? ` at ${formatDateTime(p.lastSeenAt)}` : ''}:{' '}
+          <a className="text-leaf hover:underline" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${p.location.lat},${p.location.lng}`}>
+            map
+          </a>
+        </p>
+      )}
+    </section>
   );
 }
