@@ -1,6 +1,6 @@
 import { apiUrl } from '@/lib/config';
 import { api, ApiError, type QueryParams } from '@/lib/api';
-import type { FarmerProfile, GeoPageMeta, ListingDetail, NearbyFarm, NearbyListing } from '@/types';
+import type { FarmerProfile, GeoPageMeta, ListingDetail, ListingsMap, NearbyFarm, NearbyListing } from '@/types';
 
 export interface GeoPage<T> {
   items: T[];
@@ -61,6 +61,11 @@ export const marketplaceService = {
   recommendedFarms: (q: FarmQuery, signal?: AbortSignal) => geoPage<NearbyFarm>('/recommendations/farmers', q, signal),
   listings: (q: ListingQuery, signal?: AbortSignal) => geoPage<NearbyListing>('/inventory', q, signal),
   recommendedListings: (q: ListingQuery, signal?: AbortSignal) => geoPage<NearbyListing>('/recommendations/products', q, signal),
+  /** Farms selling a search, with their locations (same filters as `listings`, no paging). */
+  listingsMap: (q: Omit<ListingQuery, 'page' | 'limit' | 'sort'>, signal?: AbortSignal) => {
+    const query = Object.fromEntries(Object.entries(q).filter(([, v]) => v !== undefined && v !== '' && v !== null)) as QueryParams;
+    return api<ListingsMap>('/inventory/map', { query, signal });
+  },
   listing: (id: string, at?: { lng: number; lat: number }) => api<{ item: ListingDetail }>(`/inventory/${id}`, { query: at }),
   farmerProfile: (id: string, at?: { lng: number; lat: number }) => api<FarmerProfile>(`/farmers/${id}`, { query: at }),
 };

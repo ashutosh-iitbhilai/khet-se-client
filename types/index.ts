@@ -473,3 +473,26 @@ export interface DeliveryJob {
   pickup: { farmName: string; area: string; location: { lng: number; lat: number }; line1?: string; farmerName?: string; farmerPhone?: string };
   drop: { area: string; location?: { lng: number; lat: number }; name?: string; phone?: string; line1?: string };
 }
+
+/** GET /inventory/map: farms selling a search, for the map. */
+export interface ListingsMap {
+  center: { lng: number; lat: number };
+  radiusKm: number;
+  farms: MapFarm[];
+  totals: { farms: number; listings: number };
+}
+
+export interface MapFarm {
+  id: string;
+  name: string;
+  village?: string;
+  district?: string;
+  image: string | null;
+  location: { lng: number; lat: number };
+  distanceKm: number;
+  deliveryRadiusKm: number;
+  farmer: FarmerSummary;
+  listingCount: number;
+  priceFrom: number;
+  listings: { id: string; productName: string; price: number; unit: Unit; packSizeGrams?: number; image: string }[];
+}

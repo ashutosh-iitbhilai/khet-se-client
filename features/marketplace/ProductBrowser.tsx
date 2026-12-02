@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Search, SearchX } from 'lucide-react';
+import { LayoutGrid, Map as MapIcon, Search, SearchX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
 import { useFetch } from '@/hooks/useFetch';
@@ -10,6 +10,7 @@ import { marketplaceService, type ListingQuery } from '@/services/marketplace.se
 import { CATEGORIES, categoryLabel, categoryType } from '@/lib/categories';
 import type { CustomerLocation } from '@/features/location/LocationProvider';
 import { ListingCard } from './ListingCard';
+import { SearchMapPanel } from './SearchMapPanel';
 import { RadiusNote } from './LocationGate';
 import { ChipGroup, ClearFilters, DISTANCE_OPTIONS, PRICE_OPTIONS, PillSelect, ToggleChip } from './Filters';
 
@@ -22,6 +23,7 @@ const DEFAULTS = {
   radius: 'auto',
   organic: false,
   page: 1,
+  map: false,
 };
 
 const SORTS = [
@@ -57,6 +59,13 @@ export function ProductBrowser({ location }: { location: CustomerLocation }) {
     limit: PAGE_SIZE,
   };
   const { data, error, loading, reload } = useFetch(['market', 'listings', query], () => marketplaceService.listings(query));
+  // The map opens by itself for a search; it can always be toggled.
+  const [mapOpen, setMapOpen] = useState<boolean>(f.map || Boolean(f.q));
+  useEffect(() => {
+    if (f.q) setMapOpen(true);
+  }, [f.q]);
+  const mapQuery = { lng: query.lng, lat: query.lat, q: query.q, type: query.type, category: query.category, maxPrice: query.maxPrice, organic: query.organic, radiusKm: query.radiusKm };
+  const matchLabel = `${f.q ? `matching “${f.q}”` : 'on sale'}${f.category ? ` in ${categoryLabel(f.category)}` : ''}`;
 
   const filtered = Boolean(f.q || f.category || type !== 'all' || f.maxPrice !== 'any' || f.radius !== 'auto' || f.organic);
   const categoryOptions = type === 'all' ? [] : CATEGORIES[type as 'fresh' | 'dry'];
@@ -125,12 +134,24 @@ export function ProductBrowser({ location }: { location: CustomerLocation }) {
 
       {/* Results */}
       <div className="mt-6" aria-live="polite">
-        {data && (
-          <p className="mb-4 text-sm text-soil-muted">
-            {data.meta.total} {data.meta.total === 1 ? 'product' : 'products'}
-            {f.q && ` matching “${f.q}”`}
-            {f.category && ` in ${categoryLabel(f.category)}`} delivering to {location.label}
-          </p>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          {data ? (
+            <p className="text-sm text-soil-muted">
+              {data.meta.total} {data.meta.total === 1 ? 'product' : 'products'}
+              {f.q && ` matching “${f.q}”`}
+              {f.category && ` in ${categoryLabel(f.category)}`} delivering to {location.label}
+            </p>
+          ) : (
+            <span />
+          )}
+          <Button variant="outline" size="sm" aria-pressed={mapOpen} onClick={() => setMapOpen((o) => !o)}>
+            {mapOpen ? <LayoutGrid /> : <MapIcon />} {mapOpen ? 'Hide map' : 'Show farms on map'}
+          </Button>
+        </div>
+        {mapOpen && (
+          <div className="mb-6">
+            <SearchMapPanel query={mapQuery} label={matchLabel} />
+          </div>
         )}
         <RadiusNote meta={data?.meta} what="farms" />
 
