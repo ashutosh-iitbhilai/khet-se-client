@@ -61,6 +61,8 @@ export interface VerificationItem {
     images: string[]; location?: { lng: number; lat: number }; state?: FarmState; reason?: string;
   }[];
   activeListings: number;
+  /** Possible duplicate person or land (another farmer nearby, same ID digits). */
+  warnings: string[];
   waitingSince: string;
 }
 

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { BadgeCheck, ExternalLink, FileText, IdCard, MapPin, MessageSquareWarning, Phone, ShieldCheck, ShieldOff, ShieldX } from 'lucide-react';
+import { BadgeCheck, ExternalLink, FileText, IdCard, MapPin, MessageSquareWarning, Phone, ShieldCheck, ShieldOff, ShieldX, TriangleAlert } from 'lucide-react';
 import { Alert } from '@/components/ui/alert';
 import { Badge, type BadgeTone } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -127,6 +127,19 @@ function FarmerReview({ f, onDecided }: { f: VerificationItem; onDecided: () => 
           <VerifyBadge what="Organic" status={cert.status} />
         </div>
       </header>
+
+      {f.warnings.length > 0 && (
+        <div className="border-b border-amber-200 bg-amber-50 px-5 py-3 text-sm text-amber-900" role="note">
+          <p className="flex items-center gap-2 font-semibold">
+            <TriangleAlert className="h-4 w-4" aria-hidden /> Possible duplicate. Check before verifying.
+          </p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-6">
+            {f.warnings.map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="grid gap-5 p-5 md:grid-cols-2">
         <section className="space-y-2 text-sm">

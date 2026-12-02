@@ -1,5 +1,5 @@
 import { api, apiPage, type QueryParams } from '@/lib/api';
-import type { Farm, Farmer, FarmerOverview, FarmingPractice, InventoryItem, Product, Unit, User } from '@/types';
+import type { Farm, Farmer, FarmerOverview, FarmingPractice, InventoryItem, Product, Unit, User, AuthResponse } from '@/types';
 
 export interface ProfilePayload {
   bio?: string;
@@ -72,4 +72,6 @@ export const inventoryService = {
 
 export const userService = {
   updateMe: (body: { name?: string; phone?: string; email?: string }) => api<{ user: User }>('/users/me', { method: 'PATCH', body }),
+  /** A customer turns this account into a farmer account (signs in again as a farmer). */
+  startSelling: () => api<AuthResponse>('/users/me/start-selling', { method: 'POST' }),
 };
