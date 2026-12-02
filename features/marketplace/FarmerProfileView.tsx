@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CalendarDays, CircleAlert, Languages, MapPin, Ruler, Sprout, Star, Store, Truck } from 'lucide-react';
 import { Gallery } from '@/components/ui/gallery';
 import { EmptyState, Skeleton } from '@/components/ui/states';
@@ -18,6 +18,14 @@ import { SectionHeading } from './NearbySections';
 const FarmMap = dynamic(() => import('@/components/map/FarmMap'), { ssr: false, loading: () => <Skeleton className="h-full w-full" /> });
 
 export function FarmerProfileView({ data }: { data: FarmerProfile }) {
+  // Arriving from a map pin (…#products): the section renders only now, after the data loaded,
+  // so the browser's own jump to the anchor has already missed it.
+  useEffect(() => {
+    if (window.location.hash !== '#products') return;
+    // After Next.js has finished its own scroll-to-top for the new page.
+    const t = window.setTimeout(() => document.getElementById('products')?.scrollIntoView({ block: 'start' }), 450);
+    return () => window.clearTimeout(t);
+  }, []);
   const { farmer, farms, listings } = data;
   const { location } = useCustomerLocation();
   const [farmIdx, setFarmIdx] = useState(0);
@@ -117,7 +125,7 @@ export function FarmerProfileView({ data }: { data: FarmerProfile }) {
         </div>
       )}
 
-      <section className="mt-16">
+      <section id="products" className="mt-16 scroll-mt-24">
         <SectionHeading eyebrow="Available now" title={`From ${farmer.name.split(' ')[0]}’s fields`}>
           {hasBoth && (
             <ChipGroup

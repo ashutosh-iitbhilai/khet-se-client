@@ -2,13 +2,11 @@
 
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
-import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { Circle, MapContainer, Marker, Popup, TileLayer, Tooltip, useMap } from 'react-leaflet';
+import { Circle, MapContainer, Marker, TileLayer, Tooltip, useMap } from 'react-leaflet';
 import { homePinIcon } from './pin';
 import { formatINR } from '@/lib/utils';
 import { UNIT_LABELS } from '@/lib/labels';
-import { googleDirectionsUrl, googleMapsUrl } from '@/lib/maps';
 import type { ListingsMap, MapFarm } from '@/types';
 
 /** Base maps the customer can switch between (free tile services, attribution shown on the map). */
@@ -44,6 +42,8 @@ interface SearchMapProps {
   selectedId: string | null;
   hoveredId: string | null;
   onSelect: (id: string | null) => void;
+  /** A pin was clicked: open that farm. */
+  onOpen: (farm: MapFarm) => void;
   onHover: (id: string | null) => void;
 }
 
@@ -91,13 +91,12 @@ function Camera({ center, radiusKm, selected, recenter }: { center: L.LatLngExpr
   return null;
 }
 
-export default function SearchMap({ data, radiusKm, selectedId, hoveredId, onSelect, onHover }: SearchMapProps) {
+export default function SearchMap({ data, radiusKm, selectedId, hoveredId, onOpen, onHover }: SearchMapProps) {
   const center = useMemo<[number, number]>(() => [data.center.lat, data.center.lng], [data.center.lat, data.center.lng]);
   const selected = data.farms.find((f) => f.id === selectedId) ?? null;
   const [style, setStyle] = useState<MapStyle>('map');
   const [recenter, setRecenter] = useState(0);
   const base = STYLES[style];
-  const you = data.center;
 
   // No wheel zoom: scrolling the page over the map must not zoom it (use + and −).
   return (
@@ -126,49 +125,27 @@ export default function SearchMap({ data, radiusKm, selectedId, hoveredId, onSel
               icon={farmIcon(f.listingCount, inside, active)}
               zIndexOffset={active ? 900 : inside ? 500 : 0}
               eventHandlers={{
-                click: () => onSelect(f.id),
+                // A pin opens that farmer's page, at their products.
+                click: () => onOpen(f),
                 mouseover: () => onHover(f.id),
                 mouseout: () => onHover(null),
-                popupclose: () => onSelect(null),
               }}
             >
               <Tooltip direction="top" offset={[0, -44]}>
-                {f.name} · {f.distanceKm} km
-              </Tooltip>
-              <Popup minWidth={220} maxWidth={260}>
-                <div style={{ fontFamily: 'inherit' }}>
-                  <p style={{ margin: 0, fontWeight: 700, fontSize: 14 }}>{f.name}</p>
-                  <p style={{ margin: '2px 0 8px', fontSize: 12, color: '#7a6a5a' }}>
-                    {[f.village, f.district].filter(Boolean).join(', ')} · {f.distanceKm} km away · by {f.farmer.name}
+                <div style={{ fontFamily: 'inherit', minWidth: 160 }}>
+                  <p style={{ margin: 0, fontWeight: 700, fontSize: 13 }}>{f.name}</p>
+                  <p style={{ margin: '1px 0 4px', fontSize: 11, color: '#7a6a5a' }}>
+                    {f.distanceKm} km away · {f.farmer.name}
                   </p>
-                  <ul style={{ margin: 0, padding: 0, listStyle: 'none', fontSize: 13 }}>
-                    {f.listings.map((l) => (
-                      <li key={l.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '3px 0', borderTop: '1px solid #eee' }}>
-                        <Link href={`/products/${l.id}`} style={{ color: '#2F6B3B' }}>
-                          {l.productName}
-                        </Link>
-                        <span>
-                          {formatINR(l.price)}/{UNIT_LABELS[l.unit]}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                  {f.listingCount > f.listings.length && (
-                    <p style={{ margin: '4px 0 0', fontSize: 12, color: '#7a6a5a' }}>+{f.listingCount - f.listings.length} more</p>
-                  )}
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 8, fontSize: 13, fontWeight: 600 }}>
-                    <Link href={`/farmers/${f.farmer.id}`} style={{ color: '#2F6B3B' }}>
-                      View farm →
-                    </Link>
-                    <a href={googleDirectionsUrl(you, f.location)} target="_blank" rel="noopener noreferrer" style={{ color: '#1a73e8' }}>
-                      Directions ↗
-                    </a>
-                    <a href={googleMapsUrl(f.location)} target="_blank" rel="noopener noreferrer" style={{ color: '#1a73e8' }}>
-                      Google Maps ↗
-                    </a>
-                  </div>
+                  {f.listings.slice(0, 3).map((l) => (
+                    <p key={l.id} style={{ margin: 0, fontSize: 12 }}>
+                      {l.productName} · {formatINR(l.price)}/{UNIT_LABELS[l.unit]}
+                    </p>
+                  ))}
+                  {f.listingCount > 3 && <p style={{ margin: 0, fontSize: 11, color: '#7a6a5a' }}>+{f.listingCount - 3} more</p>}
+                  <p style={{ margin: '4px 0 0', fontSize: 11, fontWeight: 700, color: '#2F6B3B' }}>Click to see products →</p>
                 </div>
-              </Popup>
+              </Tooltip>
             </Marker>
           );
         })}

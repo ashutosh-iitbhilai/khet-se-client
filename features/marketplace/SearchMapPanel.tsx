@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Maximize2, Minimize2, MapPin, Navigation, Store } from 'lucide-react';
 import { ErrorState, Skeleton } from '@/components/ui/states';
 import { useFetch } from '@/hooks/useFetch';
@@ -28,6 +29,8 @@ export function SearchMapPanel({ query, label, startKm }: { query: Omit<ListingQ
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [big, setBig] = useState(false);
+  const router = useRouter();
+  const openFarm = (farmerId: string) => router.push(`/farmers/${farmerId}#products`);
 
   const maxKm = data?.radiusKm ?? 50;
   const rings = useMemo(() => [...new Set(RINGS.filter((r) => r < maxKm).concat(startKm && startKm < maxKm ? [startKm] : [], maxKm))].sort((a, b) => a - b), [maxKm, startKm]);
@@ -37,7 +40,7 @@ export function SearchMapPanel({ query, label, startKm }: { query: Omit<ListingQ
   // the smallest ring that has a farm.
   useEffect(() => {
     if (!data) return;
-    setRadiusKm(startKm && startKm <= maxKm ? startKm : (rings.find((r) => countWithin(r) > 0) ?? maxKm));
+    setRadiusKm(startKm && startKm <= maxKm ? startKm : (rings.find((r) => countWithin(r) >= Math.min(5, data.farms.length) && countWithin(r) > 0) ?? maxKm));
     setSelectedId(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, startKm]);
@@ -102,7 +105,7 @@ export function SearchMapPanel({ query, label, startKm }: { query: Omit<ListingQ
 
       <div className="grid gap-0 lg:grid-cols-[1fr_320px]">
         <div className={cn('relative z-0', big ? 'h-[75vh]' : 'h-[360px] lg:h-[460px]')}>
-          <SearchMap data={data} radiusKm={radiusKm} selectedId={selectedId} hoveredId={hoveredId} onSelect={setSelectedId} onHover={setHoveredId} />
+          <SearchMap data={data} radiusKm={radiusKm} selectedId={selectedId} hoveredId={hoveredId} onSelect={setSelectedId} onOpen={(f) => openFarm(f.farmer.id)} onHover={setHoveredId} />
         </div>
         <ul className={cn('divide-y divide-line overflow-y-auto border-t border-line lg:border-l lg:border-t-0', big ? 'max-h-[75vh]' : 'max-h-[460px]')}>
           {data.farms.length === 0 && (
@@ -140,8 +143,8 @@ export function SearchMapPanel({ query, label, startKm }: { query: Omit<ListingQ
                   </span>
                 </button>
                 <span className="mt-1 flex flex-wrap gap-3 text-xs font-medium">
-                  <Link href={`/farmers/${f.farmer.id}`} className="text-leaf hover:underline">
-                    View farm →
+                  <Link href={`/farmers/${f.farmer.id}#products`} className="text-leaf hover:underline">
+                    See products →
                   </Link>
                   <a href={googleDirectionsUrl(data.center, f.location)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[#1a73e8] hover:underline">
                     <Navigation className="h-3 w-3" aria-hidden /> Directions
@@ -153,7 +156,7 @@ export function SearchMapPanel({ query, label, startKm }: { query: Omit<ListingQ
         </ul>
       </div>
       <p className="border-t border-line px-4 py-2 text-xs text-soil-muted">
-        Green pins are inside your circle; the number on a pin is how many matching products that farm has. Only farms that deliver to you are shown.
+        Click a pin to open that farmer’s products. Green pins are inside your circle; the number on a pin is how many products that farm has. Only farms that deliver to you are shown.
       </p>
     </section>
   );

@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 import { Skeleton } from '@/components/ui/states';
 import { LocationGate } from '@/features/marketplace/LocationGate';
 import { FarmerBrowser } from '@/features/marketplace/FarmerBrowser';
+import { SearchMapPanel } from '@/features/marketplace/SearchMapPanel';
 
 export default function FarmersPage() {
   return (
@@ -16,7 +17,14 @@ export default function FarmersPage() {
       <div className="mt-8">
         <Suspense fallback={<Skeleton className="h-96" />}>
           <LocationGate message="Set your delivery location to see farmers who deliver to you.">
-            {(loc) => <FarmerBrowser location={loc} />}
+            {(loc) => (
+              <>
+                <SearchMapPanel query={{ lng: loc.lng, lat: loc.lat }} label="on sale" />
+                <div className="mt-10">
+                  <FarmerBrowser location={loc} />
+                </div>
+              </>
+            )}
           </LocationGate>
         </Suspense>
       </div>

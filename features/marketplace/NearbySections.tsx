@@ -9,6 +9,7 @@ import { marketplaceService } from '@/services/marketplace.service';
 import { FarmCard } from './FarmCard';
 import { ListingCard } from './ListingCard';
 import { LocationGate, RadiusNote } from './LocationGate';
+import { SearchMapPanel } from './SearchMapPanel';
 
 export function SectionHeading({ eyebrow, title, children }: { eyebrow: string; title: string; children?: React.ReactNode }) {
   return (
@@ -92,6 +93,23 @@ function ListingsGrid({ location }: { location: CustomerLocation }) {
 }
 
 /** Homepage: farms near the customer, ranked by the recommendation engine. */
+/**
+ * Homepage: every farmer who delivers to the customer, on a map with a circle around them.
+ * Widen the circle to see how many more farms come in; click a pin to open that farm's products.
+ */
+export function FarmersMapSection() {
+  return (
+    <section className="section py-16 md:py-20" aria-labelledby="farmers-map">
+      <SectionHeading eyebrow="On the map" title="Farmers around you">
+        <SeeAll href="/farmers" label="See all farmers" />
+      </SectionHeading>
+      <LocationGate message="Set your delivery location to see every farmer around you on the map.">
+        {(loc) => <SearchMapPanel query={{ lng: loc.lng, lat: loc.lat }} label="on sale" />}
+      </LocationGate>
+    </section>
+  );
+}
+
 export function NearbyFarmsSection() {
   const { location } = useCustomerLocation();
   return (

@@ -3,11 +3,11 @@ import { ArrowRight, Leaf, MapPin, ShieldCheck, Truck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SafeImage } from '@/components/ui/safe-image';
 import { IMAGES } from '@/lib/images';
-import { NearbyFarmsSection, RecommendedProductsSection } from '@/features/marketplace/NearbySections';
+import { FarmersMapSection, NearbyFarmsSection, RecommendedProductsSection } from '@/features/marketplace/NearbySections';
 import { CategorySections, HeroSearch, HowItWorks } from '@/features/marketplace/HomeSections';
 
 /**
- * Homepage: hero + search, promises, categories, nearby farms, picked-for-you products,
+ * Homepage: hero + search, promises, farmers on a map, categories, nearby farms, picked-for-you products,
  * how it works, and a call to farmers.
  */
 const promises = [
@@ -68,6 +68,8 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+
+      <FarmersMapSection />
 
       <CategorySections />
       <div className="border-t border-line">
