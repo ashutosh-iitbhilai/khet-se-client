@@ -87,7 +87,7 @@ export function ListingForm({ product, farms, item, onSaved, onDraftSaved, onCan
     handleSubmit,
     watch,
     setError,
-    formState: { errors, isSubmitting, isDirty, dirtyFields },
+    formState: { errors, isSubmitting, isDirty, dirtyFields, defaultValues: loaded },
     reset,
   } = useForm<Values>({
     resolver: zodResolver(schemaFor(product.type, needsFarm, !!item)),
@@ -123,6 +123,8 @@ export function ListingForm({ product, farms, item, onSaved, onDraftSaved, onCan
 
   const unit = watch('unit');
   const [drafting, setDrafting] = useState(false);
+  // Saving while a photo is still uploading would leave that photo out.
+  const [uploading, setUploading] = useState(false);
 
   /** Keep the offer (price, unit, photos…) without a harvest; it is not shown to customers. */
   const saveDraft = async () => {
@@ -175,7 +177,11 @@ export function ListingForm({ product, farms, item, onSaved, onDraftSaved, onCan
           // so re-sending the number loaded earlier would overwrite those changes.
           await inventoryService.update(
             item.id,
-            Object.fromEntries(Object.entries(common).filter(([k]) => dirtyFields[k as keyof Values] || (k === 'packSizeGrams' && dirtyFields.unit))) as typeof common,
+            {
+              ...(Object.fromEntries(Object.entries(common).filter(([k]) => dirtyFields[k as keyof Values] || (k === 'packSizeGrams' && dirtyFields.unit))) as typeof common),
+              // The stock the farmer saw: the server refuses the new number if orders changed it since.
+              ...(dirtyFields.quantityAvailable ? { quantityWas: Number(loaded?.quantityAvailable) } : {}),
+            },
           )
         : await inventoryService.create({ ...common, product: product.id, farm: v.farm || undefined } as ListingPayload);
       onSaved(res.item);
@@ -291,7 +297,7 @@ export function ListingForm({ product, farms, item, onSaved, onDraftSaved, onCan
       </FormField>
 
       <FormField id="images" label="Photos of your produce (optional)" hint="Your own photos help customers trust what they buy. Without one, the catalogue photo is shown.">
-        <Controller control={control} name="images" render={({ field }) => <ImageListInput kind="product" max={6} value={field.value} onChange={field.onChange} />} />
+        <Controller control={control} name="images" render={({ field }) => <ImageListInput kind="product" max={6} value={field.value} onChange={field.onChange} onBusyChange={setUploading} />} />
       </FormField>
 
       {!item && (
@@ -318,11 +324,11 @@ export function ListingForm({ product, farms, item, onSaved, onDraftSaved, onCan
       )}
 
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" size="lg" loading={isSubmitting} disabled={item ? !isDirty : false}>
-          {item ? 'Save changes' : 'Submit for sale'}
+        <Button type="submit" size="lg" loading={isSubmitting} disabled={uploading || (item ? !isDirty : false)}>
+          {uploading ? 'Uploading photos…' : item ? 'Save changes' : 'Submit for sale'}
         </Button>
         {!item && onDraftSaved && (
-          <Button type="button" size="lg" variant="outline" loading={drafting} onClick={saveDraft}>
+          <Button type="button" size="lg" variant="outline" loading={drafting} disabled={uploading} onClick={saveDraft}>
             Save as draft
           </Button>
         )}

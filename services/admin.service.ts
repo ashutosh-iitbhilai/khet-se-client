@@ -41,16 +41,35 @@ export interface AdminUserDetail extends Omit<AdminUserRow, 'farmer'> {
   };
 }
 
+/** Farmer onboarding states (server: modules/farmer-onboarding/definitions.ts). */
+export type OnboardingState = 'DRAFT' | 'SUBMITTED' | 'UNDER_REVIEW' | 'ACTION_REQUIRED' | 'APPROVED' | 'ACTIVE' | 'REJECTED' | 'SUSPENDED' | 'WITHDRAWN';
+export type FarmState = 'PENDING' | 'UNDER_REVIEW' | 'ACTION_REQUIRED' | 'VERIFIED' | 'ACTIVE' | 'REJECTED' | 'SUSPENDED';
+
 export interface VerificationItem {
   id: string;
   user: { id: string; name: string; phone?: string; email?: string; joined: string };
   bio?: string; experienceYears?: number; practices: string[];
+  onboardingState: OnboardingState;
   profileStatus: VerificationStatus; profileReviewNote?: string;
   organicCertification: OrganicCert;
-  farms: { name: string; village?: string; district?: string; deliveryRadiusKm: number }[];
+  application?: {
+    reference?: string; submittedAt?: string; address?: string; district?: string; pincode?: string; idType?: string; idLast4?: string;
+    identityDocument?: { id: string; format?: string; viewUrl?: string };
+  };
+  farms: {
+    id: string; name: string; village?: string; district?: string; deliveryRadiusKm: number;
+    images: string[]; location?: { lng: number; lat: number }; state?: FarmState; reason?: string;
+  }[];
   activeListings: number;
   waitingSince: string;
 }
+
+export type VerificationDecision = {
+  profile?: 'verified' | 'info' | 'rejected' | 'suspended';
+  farm?: { id: string; decision: 'verified' | 'info' | 'rejected' };
+  organic?: 'verified' | 'rejected';
+  note?: string;
+};
 
 export interface AdminOrderRow {
   id: string; orderNumber: string;
@@ -65,7 +84,7 @@ export interface AdminOrderDetail {
   refundsSettled: { amount: number; reference?: string; note?: string; at: string }[];
   customer: { id: string; name: string; phone?: string; email?: string; status: string } | null;
   payments: { id: string; provider: 'cod' | 'razorpay'; amount: number; status: string; providerPaymentId?: string; paidAt?: string; createdAt: string }[];
-  deliveries: { group: string; mode: 'self' | 'partner'; status: string; partner?: string; partnerPhone?: string; payout?: number; codAmount?: number; deliveredAt?: string }[];
+  deliveries: { group: string; mode: 'self' | 'partner'; status: string; partner?: string; partnerPhone?: string; codAmount?: number; deliveredAt?: string }[];
   actions: AdminAction[];
 }
 
@@ -81,8 +100,8 @@ export const adminService = {
   createUser: (body: { name: string; email: string; phone: string; role: 'customer' | 'farmer' }) =>
     api<{ user: { id: string; name: string; email: string; phone: string; role: UserRole }; welcomeEmailSent: boolean }>('/admin/users', { method: 'POST', body }),
   setStatus: (id: string, status: 'active' | 'suspended', reason: string) => api(`/admin/users/${id}/status`, { method: 'PATCH', body: { status, reason } }),
-  verification: (kind: 'all' | 'profile' | 'organic', page = 1) => apiPage<VerificationItem>('/admin/verification', { query: { kind, page, limit: 20 } }),
-  decide: (farmerId: string, body: { profile?: 'verified' | 'rejected'; organic?: 'verified' | 'rejected'; note?: string }) =>
+  verification: (kind: 'all' | 'profile' | 'organic' | 'closed', page = 1) => apiPage<VerificationItem>('/admin/verification', { query: { kind, page, limit: 20 } }),
+  decide: (farmerId: string, body: VerificationDecision) =>
     api(`/admin/farmers/${farmerId}/verification`, { method: 'POST', body }),
   orders: (query: Q) => apiPage<AdminOrderRow>('/admin/orders', { query }),
   order: (id: string) => api<AdminOrderDetail>(`/admin/orders/${id}`),

@@ -4,10 +4,18 @@ import { formatDateTime } from '@/lib/orderLabels';
 import type { AdminAction } from '@/services/admin.service';
 
 export const ACTION_LABEL: Record<string, string> = {
-  'farmer.profile.verified': 'Profile verified',
-  'farmer.profile.rejected': 'Profile rejected',
+  'farmer.profile.verified': 'Farmer verified',
+  'farmer.profile.reinstated': 'Farmer reinstated',
+  'farmer.profile.info_requested': 'More information requested',
+  'farmer.profile.rejected': 'Application rejected',
+  'farmer.profile.suspended': 'Farmer suspended',
+  'farm.verified': 'Farm verified',
+  'farm.info_requested': 'Farm: more information requested',
+  'farm.rejected': 'Farm rejected',
   'farmer.organic.verified': 'Organic certificate verified',
   'farmer.organic.rejected': 'Organic certificate rejected',
+  'farmer.organic.revoked': 'Organic certificate revoked',
+  'user.created': 'Account created by admin',
   'user.suspended': 'Account suspended',
   'user.reactivated': 'Account reactivated',
   'order.group.cancelled': 'Order part cancelled',

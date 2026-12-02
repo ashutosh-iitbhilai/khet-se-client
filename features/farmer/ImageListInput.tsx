@@ -13,6 +13,8 @@ interface ImageListInputProps {
   onChange: (urls: string[]) => void;
   kind: UploadKind;
   max: number;
+  /** Tells the form an upload is running, so it can wait before saving. */
+  onBusyChange?: (busy: boolean) => void;
 }
 
 const MAX_FILE_MB = 8;
@@ -21,7 +23,7 @@ const MAX_FILE_MB = 8;
  * Photo picker. Uploads straight to Cloudinary when the server has it configured;
  * otherwise lets the farmer paste an https image link.
  */
-export function ImageListInput({ value, onChange, kind, max }: ImageListInputProps) {
+export function ImageListInput({ value, onChange, kind, max, onBusyChange }: ImageListInputProps) {
   const { data: config } = useFetch(['config', 'uploads'], () => uploadService.config());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,20 +35,30 @@ export function ImageListInput({ value, onChange, kind, max }: ImageListInputPro
     if (!files?.length) return;
     setError(null);
     setBusy(true);
-    try {
-      const room = max - value.length;
-      const picked = Array.from(files).slice(0, room);
-      const tooBig = picked.find((f) => f.size > MAX_FILE_MB * 1024 * 1024);
-      if (tooBig) throw new Error(`${tooBig.name} is larger than ${MAX_FILE_MB} MB`);
-      const urls: string[] = [];
-      for (const f of picked) urls.push(await uploadService.upload(f, kind));
-      onChange([...value, ...urls]);
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy(false);
-      if (fileRef.current) fileRef.current.value = '';
+    onBusyChange?.(true);
+    const room = max - value.length;
+    const all = Array.from(files);
+    const picked = all.slice(0, room);
+    const problems: string[] = [];
+    if (all.length > room) problems.push(`Only ${max} photos are allowed, so ${all.length - room} ${all.length - room === 1 ? 'was' : 'were'} not added.`);
+    const urls: string[] = [];
+    // Each photo is kept as soon as it uploads: one failure doesn't lose the others.
+    for (const f of picked) {
+      if (f.size > MAX_FILE_MB * 1024 * 1024) {
+        problems.push(`${f.name} is larger than ${MAX_FILE_MB} MB.`);
+        continue;
+      }
+      try {
+        urls.push(await uploadService.upload(f, kind));
+      } catch (err) {
+        problems.push(`${f.name}: ${(err as Error).message}`);
+      }
     }
+    if (urls.length) onChange([...value, ...urls]);
+    if (problems.length) setError(problems.join(' '));
+    setBusy(false);
+    onBusyChange?.(false);
+    if (fileRef.current) fileRef.current.value = '';
   };
 
   const addUrl = () => {

@@ -82,7 +82,7 @@ export const VerifyBadge = ({ status, what }: { status: VerificationStatus; what
   </Badge>
 );
 
-export const ROLE_LABEL = { customer: 'Customer', farmer: 'Farmer', delivery: 'Delivery partner', admin: 'Admin' } as const;
+export const ROLE_LABEL = { customer: 'Customer', farmer: 'Farmer', admin: 'Admin' } as const;
 
 /** Square table wrapper that scrolls sideways on phones instead of breaking the page. */
 export function Table({ head, children }: { head: string[]; children: ReactNode }) {

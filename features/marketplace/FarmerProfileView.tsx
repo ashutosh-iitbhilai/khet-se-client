@@ -39,7 +39,7 @@ export function FarmerProfileView({ data }: { data: FarmerProfile }) {
   return (
     <div className="section py-8 md:py-12">
       <div className="grid gap-10 lg:grid-cols-[1.2fr_1fr]">
-        <Gallery images={farm.images.length ? farm.images : listings.slice(0, 3).map((l) => l.product.image)} alt={farm.name} aspect="aspect-[16/10]" />
+        <Gallery images={farm.images.length ? farm.images : listings.slice(0, 3).map((l) => l.images?.[0] ?? l.product.image)} alt={farm.name} aspect="aspect-[16/10]" />
 
         <div>
           <p className="eyebrow">{farmer.name}’s farm</p>

@@ -127,7 +127,7 @@ export default function AdminOrderPage() {
                       {delivery.mode === 'partner' ? (delivery.partner ? `Khet Se: ${delivery.partner} (${delivery.partnerPhone ?? 'no phone'})` : 'Khet Se delivery, not taken yet') : 'Farmer delivers'}
                       <span className="block text-xs text-soil-muted">
                         {delivery.status.replace(/_/g, ' ')}
-                        {delivery.payout ? ` · payout ${formatINR(delivery.payout)}` : ''}
+                        {delivery.codAmount ? ` · collect ${formatINR(delivery.codAmount)} cash` : ''}
                         {delivery.deliveredAt ? ` · delivered ${formatDateTime(delivery.deliveredAt)}` : ''}
                       </span>
                     </span>

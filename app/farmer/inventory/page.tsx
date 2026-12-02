@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Boxes, Check, Minus, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ApiError } from '@/lib/api';
 import { Input } from '@/components/ui/input';
 import { SafeImage } from '@/components/ui/safe-image';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
@@ -57,7 +58,7 @@ function Inventory() {
       {data && data.items.length > 0 && (
         <ul className="divide-y divide-line border border-line bg-white">
           {data.items.map((item) => (
-            <StockRow key={item.id} item={item} onUpdated={replace} />
+            <StockRow key={item.id} item={item} onUpdated={replace} onRefresh={reload} />
           ))}
         </ul>
       )}
@@ -67,8 +68,17 @@ function Inventory() {
 }
 
 /** One row per listing: quick ± steps and a direct "set to" field. */
-function StockRow({ item, onUpdated }: { item: InventoryItem; onUpdated: (i: InventoryItem) => void }) {
+function StockRow({ item, onUpdated, onRefresh }: { item: InventoryItem; onUpdated: (i: InventoryItem) => void; onRefresh: () => void }) {
   const [value, setValue] = useState(String(item.quantityAvailable));
+  // The stock this row last showed. Orders and harvests change stock in the background: while the
+  // farmer isn't typing, follow the server; a typed number is saved only if stock is still `base`.
+  const [base, setBase] = useState(item.quantityAvailable);
+  useEffect(() => {
+    if (item.quantityAvailable === base) return;
+    if (Number(value) === base) setValue(String(item.quantityAvailable));
+    setBase(item.quantityAvailable);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item.quantityAvailable]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<number | null>(null);
@@ -80,12 +90,15 @@ function StockRow({ item, onUpdated }: { item: InventoryItem; onUpdated: (i: Inv
     setError(null);
     setBusy(true);
     try {
-      const { item: updated } = await inventoryService.adjustStock(item.id, mode, quantity);
-      onUpdated(updated);
+      const { item: updated } = await inventoryService.adjustStock(item.id, mode, quantity, mode === 'set' ? base : undefined);
+      setBase(updated.quantityAvailable);
       setValue(String(updated.quantityAvailable));
+      onUpdated(updated);
       setSavedAt(Date.now());
     } catch (err) {
       setError((err as Error).message);
+      // Stock moved underneath: show the real number so the farmer can decide again.
+      if (err instanceof ApiError && err.code === 'STOCK_CHANGED') onRefresh();
     } finally {
       setBusy(false);
     }

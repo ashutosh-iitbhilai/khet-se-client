@@ -71,7 +71,8 @@ export function ListingDetailView({ item }: { item: ListingDetail }) {
       </nav>
 
       <div className="grid gap-10 lg:grid-cols-[1.1fr_1fr]">
-        <Gallery images={[...item.images, item.product.image]} alt={item.product.name} />
+        {/* The farmer's own photos; the catalogue photo only when there are none. */}
+        <Gallery images={item.images.length ? item.images : [item.product.image]} alt={item.product.name} />
 
         <div>
           {item.farmer.organicVerified && (

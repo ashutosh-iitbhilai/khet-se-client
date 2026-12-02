@@ -62,10 +62,11 @@ export const inventoryService = {
   mine: (query: QueryParams) => apiPage<InventoryItem>('/inventory/mine', { query }),
   get: (id: string) => api<{ item: InventoryItem }>(`/inventory/mine/${id}`),
   create: (body: ListingPayload) => api<{ item: InventoryItem }>('/inventory', { method: 'POST', body }),
-  update: (id: string, body: Partial<Omit<ListingPayload, 'product' | 'farm'>>) =>
+  update: (id: string, body: Partial<Omit<ListingPayload, 'product' | 'farm'>> & { quantityWas?: number }) =>
     api<{ item: InventoryItem }>(`/inventory/${id}`, { method: 'PUT', body }),
-  adjustStock: (id: string, mode: 'set' | 'add', quantity: number) =>
-    api<{ item: InventoryItem }>(`/inventory/${id}/stock`, { method: 'PATCH', body: { mode, quantity } }),
+  /** `expected` (for "set"): the stock the farmer saw; refused with STOCK_CHANGED if it changed since. */
+  adjustStock: (id: string, mode: 'set' | 'add', quantity: number, expected?: number) =>
+    api<{ item: InventoryItem }>(`/inventory/${id}/stock`, { method: 'PATCH', body: { mode, quantity, expected } }),
   remove: (id: string) => api<null>(`/inventory/${id}`, { method: 'DELETE' }),
 };
 
