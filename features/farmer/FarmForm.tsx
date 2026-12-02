@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -15,6 +15,7 @@ import { Switch } from '@/components/ui/switch';
 import { Skeleton } from '@/components/ui/states';
 import { applyServerErrors } from '@/features/auth/applyServerErrors';
 import { farmService, type FarmPayload } from '@/services/farmer.service';
+import type { DeviceFix } from '@/services/upload.service';
 import { geoService, getCurrentPosition } from '@/services/geo.service';
 import { PlaceSearch } from '@/features/location/PlaceSearch';
 import { ImageListInput } from './ImageListInput';
@@ -122,7 +123,9 @@ export function FarmForm({ farm, onSaved }: { farm?: Farm; onSaved: (f: Farm) =>
   );
 
   // GPS location read from a farm photo the farmer uploaded (to pin the farm from it).
-  const [photoLocation, setPhotoLocation] = useState<LatLng | null>(null);
+  const [photoLocation, setPhotoLocation] = useState<(LatLng & { source: 'photo' | 'device' }) | null>(null);
+  // The phone's location for each photo taken with “Take photo”, sent so the reviewer can compare it with the pin.
+  const deviceFixes = useRef<DeviceFix[]>([]);
 
   const useMyLocation = async () => {
     setGeoMsg(null);
@@ -153,6 +156,7 @@ export function FarmForm({ farm, onSaved }: { farm?: Farm; onSaved: (f: Farm) =>
       location: v.location,
       areaAcres: v.areaAcres === '' ? undefined : v.areaAcres,
       images: v.images,
+      photoDevice: deviceFixes.current.filter((d) => v.images.includes(d.url)),
       deliveryRadiusKm: v.deliveryRadiusKm,
       deliveryAvailable: v.deliveryAvailable,
       pickupAvailable: v.pickupAvailable,
@@ -210,7 +214,8 @@ export function FarmForm({ farm, onSaved }: { farm?: Farm; onSaved: (f: Farm) =>
         {photoLocation && (
           <div className="flex flex-wrap items-center justify-between gap-2 border border-leaf/40 bg-sprout/50 px-3 py-2 text-xs">
             <span>
-              A farm photo was taken at {photoLocation.lat.toFixed(5)}, {photoLocation.lng.toFixed(5)}.
+              {photoLocation.source === 'photo' ? 'A farm photo was taken at' : 'You took a farm photo at'} {photoLocation.lat.toFixed(5)},{' '}
+              {photoLocation.lng.toFixed(5)}{photoLocation.source === 'device' ? ' (your phone’s location)' : ''}.
             </span>
             <Button type="button" size="sm" variant="outline" onClick={() => placePin(photoLocation)}>
               <Camera /> Use location from photo
@@ -311,10 +316,11 @@ export function FarmForm({ farm, onSaved }: { farm?: Farm; onSaved: (f: Farm) =>
               geo={{
                 farmId: farm?.id ?? null,
                 initial: farm?.photoChecks,
-                // A photo with a GPS tag (not just the phone fix) can pin the farm.
+                // Where a photo was taken (its GPS tag, or the phone's location for “Take photo”) can pin the farm.
                 onCheck: (c) => {
-                  if (c.source === 'photo' && c.lat !== undefined && c.lng !== undefined) setPhotoLocation({ lat: c.lat, lng: c.lng });
+                  if (c.source && c.lat !== undefined && c.lng !== undefined) setPhotoLocation({ lat: c.lat, lng: c.lng, source: c.source });
                 },
+                onDeviceFix: (fix) => deviceFixes.current.push(fix),
               }}
             />
           )}

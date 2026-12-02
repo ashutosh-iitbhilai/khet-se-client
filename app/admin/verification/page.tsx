@@ -6,7 +6,6 @@ import { BadgeCheck, ExternalLink, FileText, IdCard, MapPin, MessageSquareWarnin
 import { Alert } from '@/components/ui/alert';
 import { Badge, type BadgeTone } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { SafeImage } from '@/components/ui/safe-image';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
 import { PageHeader } from '@/components/layout/DashboardShell';
 import { Pager, ReasonDialog, Tabs, VerifyBadge } from '@/features/admin/ui';
@@ -14,6 +13,7 @@ import { useFetch } from '@/hooks/useFetch';
 import { formatDateTime } from '@/lib/orderLabels';
 import { adminService, type FarmState, type OnboardingState, type VerificationDecision, type VerificationItem } from '@/services/admin.service';
 import { documentService } from '@/services/onboarding.service';
+import { FarmPhotoCheck } from '@/features/admin/FarmPhotoCheck';
 
 type Kind = 'all' | 'profile' | 'organic' | 'closed';
 
@@ -236,13 +236,7 @@ function FarmerReview({ f, onDecided }: { f: VerificationItem; onDecided: () => 
                 {farm.state && <Badge tone={FARM[farm.state]?.tone ?? 'neutral'}>{FARM[farm.state]?.label ?? farm.state}</Badge>}
               </div>
               {farm.images.length ? (
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {farm.images.slice(0, 6).map((src) => (
-                    <a key={src} href={src} target="_blank" rel="noopener noreferrer" className="relative block h-16 w-20 overflow-hidden bg-sand" aria-label={`Open photo of ${farm.name}`}>
-                      <SafeImage src={src} alt={farm.name} fill sizes="80px" />
-                    </a>
-                  ))}
-                </div>
+                <FarmPhotoCheck name={farm.name} images={farm.images} checks={farm.photoChecks ?? []} location={farm.location} />
               ) : (
                 <p className="mt-1 text-xs text-turmeric">No farm photos.</p>
               )}

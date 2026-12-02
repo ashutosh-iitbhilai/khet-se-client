@@ -18,6 +18,8 @@ export interface FarmPayload {
   location: { lng: number; lat: number };
   areaAcres?: number;
   images?: string[];
+  /** Phone location for photos taken with “Take photo”. */
+  photoDevice?: { url: string; lat: number; lng: number; accuracyM?: number }[];
   deliveryRadiusKm?: number;
   deliveryAvailable?: boolean;
   pickupAvailable?: boolean;

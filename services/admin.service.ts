@@ -10,6 +10,16 @@ export interface AdminOverview {
   recentOrders: { id: string; orderNumber: string; customer: string; total: number; status: OrderStatus; paymentMethod: 'cod' | 'online'; paymentStatus: PaymentStatus; createdAt: string }[];
 }
 
+export interface FarmPhotoCheck {
+  url: string;
+  status: 'at_farm' | 'away' | 'no_location';
+  source?: 'photo' | 'device';
+  lat?: number;
+  lng?: number;
+  distanceM?: number;
+  takenAt?: string;
+}
+
 export interface DemandCell { lat: number; lng: number; orders: number; value: number; customers: number; area: string }
 export interface WarehouseSpot {
   lat: number;
@@ -94,6 +104,8 @@ export interface VerificationItem {
   farms: {
     id: string; name: string; village?: string; district?: string; deliveryRadiusKm: number;
     images: string[]; location?: { lng: number; lat: number }; state?: FarmState; reason?: string;
+    /** Where each photo was taken: its GPS tag ("photo") or the phone's location when taken in the app ("device"). */
+    photoChecks?: FarmPhotoCheck[];
   }[];
   activeListings: number;
   /** Possible duplicate person or land (another farmer nearby, same ID digits). */
