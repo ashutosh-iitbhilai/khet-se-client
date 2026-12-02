@@ -22,10 +22,40 @@ const metres = (a: LiveLocation, b: LiveLocation) => {
 
 const toLoc = (p: GeolocationPosition): LiveLocation => ({ lat: p.coords.latitude, lng: p.coords.longitude, accuracyM: Math.round(p.coords.accuracy) });
 
+/** Browsers only give location to https pages (and localhost). */
+export const insecureAddress = () => typeof window !== 'undefined' && !window.isSecureContext;
+
 const geoError = (e: GeolocationPositionError) =>
-  e.code === e.PERMISSION_DENIED
-    ? 'Location is blocked for this site. Allow location in your browser settings to go online.'
-    : 'Could not get your location. Turn on GPS and try again.';
+  insecureAddress() || /secure origin/i.test(e.message)
+    ? 'Your browser blocks location on this address because it is not https. See the steps below.'
+    : e.code === e.PERMISSION_DENIED
+      ? 'Location permission is off for this site. See the steps below to allow it.'
+      : e.code === e.TIMEOUT
+        ? 'Your location took too long. Go outside or near a window, check that GPS is on, and try again.'
+        : 'Could not get your location. Turn on your phone’s location (GPS) and try again.';
+
+export type LocationPermission = 'granted' | 'prompt' | 'denied' | 'insecure' | 'unsupported' | 'unknown';
+
+/** What the browser will do when asked for location, kept up to date if the user changes it. */
+export function useLocationPermission(): LocationPermission {
+  const [state, setState] = useState<LocationPermission>('unknown');
+  useEffect(() => {
+    if (insecureAddress()) return setState('insecure');
+    if (typeof navigator === 'undefined' || !navigator.geolocation) return setState('unsupported');
+    let status: PermissionStatus | null = null;
+    const update = () => status && setState(status.state as LocationPermission);
+    navigator.permissions
+      ?.query({ name: 'geolocation' })
+      .then((s) => {
+        status = s;
+        update();
+        s.addEventListener('change', update);
+      })
+      .catch(() => setState('unknown'));
+    return () => status?.removeEventListener('change', update);
+  }, []);
+  return state;
+}
 
 function currentPosition(): Promise<LiveLocation> {
   return new Promise((resolve, reject) => {

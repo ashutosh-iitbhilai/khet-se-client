@@ -8,7 +8,8 @@ import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
 import { PageHeader } from '@/components/layout/DashboardShell';
 import { JobCard } from '@/features/delivery/JobCard';
 import { GoneOfferCard, OfferCard } from '@/features/delivery/OfferCard';
-import { usePresence } from '@/features/delivery/usePresence';
+import { useLocationPermission, usePresence } from '@/features/delivery/usePresence';
+import { LocationHelp } from '@/features/delivery/LocationHelp';
 import { useFetch } from '@/hooks/useFetch';
 import { cn, formatINR } from '@/lib/utils';
 import { deliveryService } from '@/services/delivery.service';
@@ -23,6 +24,7 @@ export default function DeliveryHome() {
   }, [overview.data]);
   const presence = usePresence(profile, setProfile);
   const online = presence.online;
+  const permission = useLocationPermission();
 
   // Offers come fast while online (first to accept wins), slowly otherwise.
   const offers = useFetch(['delivery', 'offers'], () => deliveryService.offers(), { refetchInterval: online ? 5_000 : 30_000 });
@@ -89,6 +91,12 @@ export default function DeliveryHome() {
           )}
         </Button>
       </section>
+
+      {!online && permission !== 'granted' && (
+        <div className="-mt-3 mb-6">
+          <LocationHelp permission={permission} onAllow={presence.goOnline} busy={presence.busy} />
+        </div>
+      )}
 
       <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat icon={CheckCircle2} label="Delivered today" value={String(o.myToday.jobs)} hint={`${o.myToday.km} km`} />
