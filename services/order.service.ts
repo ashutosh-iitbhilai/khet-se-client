@@ -38,7 +38,8 @@ export const orderService = {
 
   mine: (page = 1, limit = 10) => apiPage<Order>('/orders/my-orders', { query: { page, limit } }),
   get: (id: string) => api<{ order: Order }>(`/orders/${id}`),
-  cancel: (id: string, groupId?: string) => api<{ order: Order }>(`/orders/${id}/cancel`, { method: 'POST', body: { groupId } }),
+  /** Cancels one waiting part, or every part the farmers have not accepted yet when no groupId is given. */
+  cancel: (id: string, groupId?: string, reason?: string) => api<{ order: Order }>(`/orders/${id}/cancel`, { method: 'POST', body: { groupId, reason } }),
   /** Issue a fresh delivery code (e.g. after it locked from wrong attempts). */
   newCode: (id: string, groupId: string) => api<{ order: Order }>(`/orders/${id}/groups/${groupId}/code`, { method: 'POST' }),
 

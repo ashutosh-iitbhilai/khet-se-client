@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
-import { ArrowLeft, Bike, CalendarDays, Clock, KeyRound, PackageX, Phone } from 'lucide-react';
+import { ArrowLeft, Bike, CalendarDays, Clock, KeyRound, PackageX, Phone, XCircle } from 'lucide-react';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -107,6 +107,17 @@ function OrderDetail() {
         </Badge>
       </div>
 
+      {order.groups.filter((g) => g.status === 'pending').length > 1 && (
+        <div className="mt-4">
+          <CancelControl
+            label="Cancel whole order"
+            question="Cancel every part the farmers haven’t accepted yet?"
+            onCancel={async (reason) => setOrder((await orderService.cancel(order.id, undefined, reason)).order)}
+            onError={setActionError}
+          />
+        </div>
+      )}
+
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_320px]">
         <div className="space-y-5">
           {order.groups.map((g) => (
@@ -153,25 +164,10 @@ function OrderDetail() {
 }
 
 function GroupCard({ order, group, onChange, onError }: { order: Order; group: OrderGroup; onChange: (o: Order) => void; onError: (m: string | null) => void }) {
-  const [confirming, setConfirming] = useState(false);
-  const [busy, setBusy] = useState(false);
   const st = GROUP_STATUS[group.status];
   const showCode = ['pending', 'accepted', 'packed', 'out_for_delivery'].includes(group.status) && order.paymentStatus !== 'pending';
 
   const [renewing, setRenewing] = useState(false);
-
-  const cancel = async () => {
-    onError(null);
-    setBusy(true);
-    try {
-      onChange((await orderService.cancel(order.id, groupId(group))).order);
-    } catch (err) {
-      onError((err as Error).message);
-    } finally {
-      setBusy(false);
-      setConfirming(false);
-    }
-  };
 
   const renewCode = async () => {
     onError(null);
@@ -279,24 +275,74 @@ function GroupCard({ order, group, onChange, onError }: { order: Order; group: O
             Items {formatINR(group.subtotal)} · Delivery {group.deliveryFee ? formatINR(group.deliveryFee) : 'free'} ·{' '}
             <strong className="text-soil">Total {formatINR(group.total)}</strong>
           </span>
-          {group.status === 'pending' &&
-            (confirming ? (
-              <span className="flex items-center gap-2">
-                Cancel this part?
-                <Button size="sm" className="bg-danger hover:bg-danger/90" loading={busy} onClick={cancel}>
-                  Yes, cancel
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>
-                  Keep
-                </Button>
-              </span>
-            ) : (
-              <Button size="sm" variant="outline" onClick={() => setConfirming(true)}>
-                Cancel
-              </Button>
-            ))}
+          {group.status === 'pending' && (
+            <CancelControl
+              label="Cancel"
+              question={`Cancel the part from ${group.farmName}?`}
+              onCancel={async (reason) => onChange((await orderService.cancel(order.id, groupId(group), reason)).order)}
+              onError={onError}
+            />
+          )}
         </div>
       </div>
     </section>
+  );
+}
+
+const CANCEL_REASONS = ['Ordered by mistake', 'Need to change items or quantity', 'Delivery takes too long', 'Found it cheaper elsewhere', 'Other'];
+
+/**
+ * Cancel button with a confirmation and a reason the farmer sees. Only offered while the farmer has
+ * not accepted; if they accept in the meantime the server refuses and the message says so.
+ */
+function CancelControl({ label, question, onCancel, onError }: { label: string; question: string; onCancel: (reason: string) => Promise<void>; onError: (m: string | null) => void }) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState(CANCEL_REASONS[0]!);
+  const [busy, setBusy] = useState(false);
+
+  if (!open) {
+    return (
+      <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
+        <XCircle /> {label}
+      </Button>
+    );
+  }
+  const go = async () => {
+    onError(null);
+    setBusy(true);
+    try {
+      await onCancel(reason === 'Other' ? 'Cancelled by customer' : reason);
+      setOpen(false);
+    } catch (err) {
+      onError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="w-full border border-danger/40 bg-red-50 p-4 text-sm">
+      <p className="font-semibold">{question}</p>
+      <label htmlFor={`reason-${label}`} className="mt-3 block text-xs font-medium text-soil-muted">
+        Reason (the farmer sees this)
+      </label>
+      <select
+        id={`reason-${label}`}
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+        className="mt-1 h-10 w-full max-w-sm border border-line bg-white px-3"
+      >
+        {CANCEL_REASONS.map((r) => (
+          <option key={r}>{r}</option>
+        ))}
+      </select>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button size="sm" className="bg-danger hover:bg-danger/90" loading={busy} onClick={go}>
+          Yes, cancel
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => setOpen(false)} disabled={busy}>
+          Keep order
+        </Button>
+      </div>
+    </div>
   );
 }

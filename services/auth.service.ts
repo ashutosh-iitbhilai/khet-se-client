@@ -7,6 +7,8 @@ export interface RegisterPayload {
   email: string;
   password: string;
   role: 'customer' | 'farmer';
+  /** Code emailed by registerCode, proving the address. */
+  code?: string;
 }
 
 export interface LoginPayload {
@@ -33,6 +35,8 @@ export const authService = {
     api<AuthResponse | { needsSignup: true; signupToken: string; email: string }>('/auth/otp/verify', { method: 'POST', body: { email, code } }),
   otpSignup: (body: { signupToken: string; name: string; role: 'customer' | 'farmer'; phone?: string }) =>
     api<AuthResponse>('/auth/otp/signup', { method: 'POST', body }),
+  /** Registering with a password: a code to confirm the email first. */
+  registerCode: (email: string) => api<OtpSent>('/auth/otp/register/request', { method: 'POST', body: { email } }),
   otpResetRequest: (email: string) => api<OtpSent>('/auth/otp/reset/request', { method: 'POST', body: { email } }),
   otpReset: (email: string, code: string, password: string) => api<AuthResponse>('/auth/otp/reset', { method: 'POST', body: { email, code, password } }),
   forgotPassword: (identifier: string) => api<{ message: string }>('/auth/forgot-password', { method: 'POST', body: { identifier } }),

@@ -2,19 +2,24 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ShoppingBasket, Tractor } from 'lucide-react';
+import { ArrowLeft, MailCheck, ShoppingBasket, Tractor } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FormField } from '@/components/ui/form-field';
 import { Alert } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
+import { ApiError } from '@/lib/api';
+import { authService } from '@/services/auth.service';
 import { homeForRole, useAuth } from './AuthProvider';
 import { normalizePhone, registerSchema, type RegisterValues } from './schemas';
 import { applyServerErrors } from './applyServerErrors';
 import { GoogleButton } from './GoogleButton';
+
+/** After the details: the code emailed to the address, which the account is created with. */
+type Confirm = { values: RegisterValues; sentTo: string; devCode?: string };
 
 const ROLE_OPTIONS = [
   { value: 'customer', label: 'I want to buy', hint: 'Fresh produce delivered', icon: ShoppingBasket },
@@ -27,6 +32,7 @@ export function RegisterForm() {
   const requested = useSearchParams().get('role');
   const initialRole = requested === 'farmer' ? 'farmer' : 'customer';
   const [formError, setFormError] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<Confirm | null>(null);
 
   const {
     register,
@@ -41,16 +47,47 @@ export function RegisterForm() {
   });
   const role = watch('role');
 
+  const clean = (values: RegisterValues) => ({ ...values, phone: normalizePhone(values.phone), email: values.email.trim().toLowerCase() });
+
+  const create = async (values: RegisterValues, code?: string) => {
+    const user = await signUp({ ...clean(values), code });
+    router.push(homeForRole(user.role));
+    router.refresh();
+  };
+
+  // Step 1: details checked, then a code is emailed to the address.
   const onSubmit = async (values: RegisterValues) => {
     setFormError(null);
     try {
-      const user = await signUp({ ...values, phone: normalizePhone(values.phone), email: values.email.trim().toLowerCase() });
-      router.push(homeForRole(user.role));
-      router.refresh();
+      const r = await authService.registerCode(clean(values).email);
+      setConfirm({ values, sentTo: r.sentTo, devCode: r.devCode });
     } catch (err) {
+      // Email can't be sent from this deployment: the server then creates accounts without a code.
+      if (err instanceof ApiError && err.code === 'OTP_UNAVAILABLE') {
+        try {
+          return await create(values);
+        } catch (e) {
+          return setFormError(applyServerErrors(e, setError, ['name', 'email', 'phone', 'password', 'role']));
+        }
+      }
+      // Asked again within 30 s: the code already sent still works.
+      if (err instanceof ApiError && err.code === 'OTP_TOO_SOON') return setConfirm({ values, sentTo: clean(values).email });
       setFormError(applyServerErrors(err, setError, ['name', 'email', 'phone', 'password', 'role']));
     }
   };
+
+  if (confirm) {
+    return (
+      <ConfirmEmail
+        confirm={confirm}
+        onBack={(err) => {
+          setConfirm(null);
+          if (err) setFormError(applyServerErrors(err, setError, ['name', 'email', 'phone', 'password', 'role']));
+        }}
+        onCode={(code) => create(confirm.values, code)}
+      />
+    );
+  }
 
   return (
     <div>
@@ -139,9 +176,11 @@ export function RegisterForm() {
         </FormField>
 
         <Button type="submit" size="lg" className="w-full" loading={isSubmitting}>
-          {role === 'farmer' ? 'Create farmer account' : 'Create account'}
+          {role === 'farmer' ? 'Continue as farmer' : 'Continue'}
         </Button>
       </form>
+
+      <p className="mt-3 text-center text-xs text-soil-muted">Next, we email you a code to confirm the address.</p>
 
       <p className="mt-6 text-center text-sm text-soil-muted">
         Already have an account?{' '}
@@ -149,6 +188,113 @@ export function RegisterForm() {
           Log in
         </Link>
       </p>
+    </div>
+  );
+}
+
+const DETAIL_FIELDS = ['name', 'email', 'phone', 'password', 'role'];
+
+/** Step 2: the 6-digit code from the email. A taken email or number sends the person back to fix it. */
+function ConfirmEmail({ confirm, onBack, onCode }: { confirm: Confirm; onBack: (err?: unknown) => void; onCode: (code: string) => Promise<void> }) {
+  const [code, setCode] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [devCode, setDevCode] = useState(confirm.devCode);
+  const [busy, setBusy] = useState(false);
+  const [resendIn, setResendIn] = useState(30);
+  const ref = useRef<HTMLInputElement>(null);
+  const email = confirm.values.email.trim().toLowerCase();
+
+  useEffect(() => ref.current?.focus(), []);
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const t = setTimeout(() => setResendIn((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendIn]);
+
+  const submit = async () => {
+    setError(null);
+    if (!/^\d{6}$/.test(code)) return setError('Enter the 6-digit code from the email');
+    setBusy(true);
+    try {
+      await onCode(code);
+    } catch (err) {
+      setBusy(false);
+      // Wrong details (email or number taken, invalid field): back to the form, showing the error there.
+      if (err instanceof ApiError && err.details?.some((d) => DETAIL_FIELDS.includes(d.field))) return onBack(err);
+      if (err instanceof ApiError && ['EMAIL_TAKEN', 'PHONE_TAKEN'].includes(err.code)) return onBack(err);
+      setError(err instanceof ApiError ? err.message : 'Something went wrong. Please try again.');
+      if (err instanceof ApiError && (err.code === 'OTP_LOCKED' || err.code === 'OTP_EXPIRED')) setResendIn(0);
+    }
+  };
+
+  const resend = async () => {
+    setError(null);
+    setNotice(null);
+    try {
+      const r = await authService.registerCode(email);
+      setDevCode(r.devCode);
+      setResendIn(r.resendInSeconds);
+      setCode('');
+      setNotice(`A new code was sent to ${r.sentTo}.`);
+    } catch (err) {
+      const retry = err instanceof ApiError && err.code === 'OTP_TOO_SOON' ? (err.details as unknown as { retryAfter?: number } | undefined)?.retryAfter : undefined;
+      if (retry) setResendIn(retry);
+      setError(err instanceof ApiError ? err.message : 'Something went wrong. Please try again.');
+    }
+  };
+
+  return (
+    <div>
+      <button type="button" onClick={() => onBack()} className="mb-4 inline-flex items-center gap-1.5 text-sm text-soil-muted hover:text-leaf">
+        <ArrowLeft className="h-4 w-4" /> Edit details
+      </button>
+      <MailCheck className="h-8 w-8 text-leaf" aria-hidden />
+      <h1 className="mt-3 text-3xl font-semibold">Confirm your email</h1>
+      <p className="mt-2 text-sm text-soil-muted">
+        We sent a 6-digit code to <strong className="text-soil">{email}</strong>. Enter it to create your {confirm.values.role === 'farmer' ? 'farmer ' : ''}account.
+      </p>
+
+      <form
+        noValidate
+        className="mt-8 space-y-5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        {error && <Alert>{error}</Alert>}
+        {notice && !error && <Alert tone="success">{notice}</Alert>}
+        {devCode && (
+          <Alert tone="success">
+            Development mode: email is not set up, so no message was sent. Your code is <strong className="tracking-widest">{devCode}</strong>
+          </Alert>
+        )}
+        <FormField id="signup-code" label="6-digit code" hint="The email can take a minute or two; check Spam and Promotions too. A code works for 10 minutes.">
+          <Input
+            id="signup-code"
+            ref={ref}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            className="tracking-[0.5em]"
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+          />
+        </FormField>
+        <div className="-mt-3 text-right text-sm">
+          {resendIn > 0 ? (
+            <span className="text-soil-muted">Resend code in {resendIn}s</span>
+          ) : (
+            <button type="button" className="font-medium text-leaf hover:underline" onClick={() => void resend()}>
+              Resend code
+            </button>
+          )}
+        </div>
+        <Button type="submit" size="lg" className="w-full" loading={busy}>
+          {confirm.values.role === 'farmer' ? 'Create farmer account' : 'Create account'}
+        </Button>
+      </form>
     </div>
   );
 }

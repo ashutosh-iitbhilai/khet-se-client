@@ -22,6 +22,7 @@ const STATUS: Record<EmailLogRow['status'], { label: string; tone: BadgeTone }> 
 const KIND: Record<string, string> = {
   'login-code': 'Login code',
   'reset-code': 'Password reset code',
+  'signup-code': 'Sign-up email confirmation',
   'reset-link': 'Password reset link',
   welcome: 'Welcome',
   test: 'Test',
