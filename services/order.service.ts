@@ -1,5 +1,5 @@
 import { api, apiPage } from '@/lib/api';
-import type { Address, FarmerOrder, GroupStatus, OnlinePayment, Order, PaymentMethod, Quote } from '@/types';
+import type { Address, FarmerOrder, GroupStatus, OnlinePayment, Order, OrderTracking, PaymentMethod, Quote } from '@/types';
 
 export interface CartLine {
   listing: string;
@@ -26,6 +26,11 @@ export const addressService = {
 };
 
 export const orderService = {
+  /** Customer: where their delivery is now. */
+  tracking: (orderId: string, groupId: string) => api<OrderTracking>(`/orders/${orderId}/groups/${groupId}/tracking`),
+  /** Farmer delivering themself: share where they are. */
+  shareLocation: (orderId: string, groupId: string, loc: { lat: number; lng: number; accuracyM?: number }) =>
+    api<{ sharing: boolean }>(`/orders/${orderId}/groups/${groupId}/location`, { method: 'POST', body: loc }),
   quote: (items: CartLine[], location: { lng: number; lat: number }) =>
     api<Quote>('/orders/quote', { method: 'POST', body: { items, location } }),
 

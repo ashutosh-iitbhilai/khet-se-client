@@ -13,6 +13,7 @@ import { VEHICLE_LABEL } from '@/features/delivery/labels';
 import { formatKm, todayInput, unitLabel } from '@/lib/labels';
 import { formatINR } from '@/lib/utils';
 import { orderService } from '@/services/order.service';
+import { ShareLiveLocation } from './ShareLiveLocation';
 import type { FarmerOrder, GroupStatus } from '@/types';
 
 type Group = FarmerOrder['groups'][number];
@@ -43,6 +44,8 @@ export function FarmerOrderCard({ order, group, onChanged }: { order: FarmerOrde
   };
 
   const byPartner = group.deliveryMode === 'partner';
+  // Set off just now from this card: start sharing the location straight away.
+  const [setOff, setSetOff] = useState(false);
   const partnerAction = async (request: boolean) => {
     setError(null);
     setBusy('partner');
@@ -199,7 +202,10 @@ export function FarmerOrderCard({ order, group, onChanged }: { order: FarmerOrde
                     size="lg"
                     variant={group.status === 'accepted' ? 'outline' : 'primary'}
                     loading={busy === 'out_for_delivery'}
-                    onClick={() => move('out_for_delivery')}
+                    onClick={() => {
+                      setSetOff(true);
+                      void move('out_for_delivery');
+                    }}
                   >
                     <Truck /> I’ll deliver it
                   </Button>
@@ -222,6 +228,8 @@ export function FarmerOrderCard({ order, group, onChanged }: { order: FarmerOrde
           {group.status === 'out_for_delivery' && byPartner && (
             <p className="text-sm text-soil-muted">Khet Se will collect the cash and the customer’s code when handing it over.</p>
           )}
+
+          {group.status === 'out_for_delivery' && !byPartner && <ShareLiveLocation orderId={order.id} groupId={group.id} autoStart={setOff} />}
 
           {group.status === 'out_for_delivery' && !byPartner && group.codeLocked && (
             <Alert>

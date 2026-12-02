@@ -11,6 +11,7 @@ import { SafeImage } from '@/components/ui/safe-image';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
 import { AddressText } from '@/features/account/AddressForm';
 import { OrderTracker } from '@/features/account/OrderTracker';
+import { LiveTracking } from '@/features/account/LiveTracking';
 import { useFetch } from '@/hooks/useFetch';
 import { ApiError } from '@/lib/api';
 import { GROUP_STATUS, ORDER_STATUS, PAYMENT_STATUS, formatDateTime } from '@/lib/orderLabels';
@@ -195,6 +196,10 @@ function GroupCard({ order, group, onChange, onError }: { order: Order; group: O
 
       <div className="space-y-5 p-5">
         <OrderTracker group={group} />
+
+        {(group.status === 'out_for_delivery' || (group.deliveryMode === 'partner' && group.courier && ['accepted', 'packed'].includes(group.status))) && (
+          <LiveTracking orderId={order.id} groupId={groupId(group)} />
+        )}
 
         {group.status === 'pending' && group.acceptBy && (
           <p className="flex items-center gap-2 text-sm text-soil-muted">

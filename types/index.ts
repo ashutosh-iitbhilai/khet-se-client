@@ -526,3 +526,21 @@ export interface MapFarm {
   priceFrom: number;
   listings: { id: string; productName: string; price: number; unit: Unit; packSizeGrams?: number; image: string }[];
 }
+
+/** GET /orders/:id/groups/:groupId/tracking: where the customer's delivery is now. */
+export interface OrderTracking {
+  available: boolean;
+  status: GroupStatus;
+  farmName: string;
+  drop: { lng: number; lat: number };
+  pickup: { lng: number; lat: number } | null;
+  /** to_farm: a delivery partner on the way to pick it up; to_you: on the way to the customer. */
+  stage?: 'to_farm' | 'to_you';
+  courier?: { name: string; vehicle?: string; by: 'partner' | 'farmer'; phone?: string };
+  location?: { lng: number; lat: number; accuracyM?: number } | null;
+  /** Location sent in the last few minutes. */
+  live?: boolean;
+  updatedAt?: string;
+  distanceKm?: number;
+  etaMinutes?: number;
+}
