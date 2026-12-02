@@ -10,6 +10,41 @@ export interface AdminOverview {
   recentOrders: { id: string; orderNumber: string; customer: string; total: number; status: OrderStatus; paymentMethod: 'cod' | 'online'; paymentStatus: PaymentStatus; createdAt: string }[];
 }
 
+export interface DemandCell { lat: number; lng: number; orders: number; value: number; customers: number; area: string }
+export interface WarehouseSpot {
+  lat: number;
+  lng: number;
+  area: string;
+  orders: number;
+  share: number;
+  ordersPerDay: number;
+  value: number;
+  avgKm: number;
+  farthestKm: number;
+  withinCoverKm: number;
+  farmsNearby: number;
+}
+export interface WarehouseOption { count: number; spots: WarehouseSpot[]; avgKm: number; withinCoverKm: number }
+type Active = { customers: number; farmers: number };
+export interface AdminAnalytics {
+  range: { days: number; from: string; to: string };
+  customers: { total: number; newInRange: number; ordering: number; repeat: number; active: { day: Active; week: Active; month: Active } };
+  orders: { count: number; value: number; average: number; perDay: number; peakDay: { day: string; orders: number } | null };
+  areas: { pincode: string; city: string; orders: number; share: number; customers: number; value: number; lat: number; lng: number }[];
+  cells: DemandCell[];
+  warehouses: { coverKm: number; supplyKm: number; options: WarehouseOption[] };
+  series: { day: string; orders: number; value: number; buyers: number; newCustomers: number }[];
+  workload: {
+    open: { pending: number; accepted: number; packed: number; out_for_delivery: number };
+    openTotal: number;
+    /** Rows Monday…Sunday, columns 0–23 h (India time). */
+    hours: number[][];
+    acceptHours: number | null;
+    deliverHours: number | null;
+    busyFarms: { farm: string; open: number; waiting: number }[];
+  };
+}
+
 export interface AdminUserRow {
   id: string;
   name: string;
@@ -111,6 +146,7 @@ export const adminService = {
   user: (id: string) => api<{ user: AdminUserDetail }>(`/admin/users/${id}`),
   createUser: (body: { name: string; email: string; phone: string; role: 'customer' | 'farmer' }) =>
     api<{ user: { id: string; name: string; email: string; phone: string; role: UserRole }; welcomeEmailSent: boolean }>('/admin/users', { method: 'POST', body }),
+  analytics: (days: number) => api<AdminAnalytics>('/admin/analytics', { query: { days } }),
   emails: (query: { status?: string; q?: string; page?: number }) =>
     apiPageWithSummary<EmailLogRow, EmailLogSummary>('/admin/emails', { query: { ...query, limit: 30 } }),
   setStatus: (id: string, status: 'active' | 'suspended', reason: string) => api(`/admin/users/${id}/status`, { method: 'PATCH', body: { status, reason } }),
