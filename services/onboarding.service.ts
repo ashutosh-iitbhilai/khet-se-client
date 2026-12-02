@@ -1,3 +1,4 @@
+import { compressImage } from '@/lib/compressImage';
 import { api } from '@/lib/api';
 
 // ─── Form definitions (served by the API; the same rules validate on both sides) ──────────
@@ -99,7 +100,9 @@ export const documentService = {
   config: () => api<{ enabled: boolean; maxBytes: number; formats: string[] }>('/documents/config'),
 
   /** Private upload: browser → storage directly, then the API verifies and records it. Returns the document id. */
-  async upload(file: File, kind: DocumentKind): Promise<string> {
+  async upload(original: File, kind: DocumentKind): Promise<string> {
+    // A camera photo of an ID or certificate is made smaller but kept sharp enough to read; PDFs are sent as they are.
+    const file = await compressImage(original, { maxSide: 2560, quality: 0.88 });
     const { uploadUrl, apiKey, signature, maxBytes, ...signed } = await api<SignedParams>('/documents/sign', { method: 'POST', body: { kind } });
     if (file.size > maxBytes) throw new Error(`Files must be ${Math.round(maxBytes / 1024 / 1024)} MB or smaller`);
     const form = new FormData();

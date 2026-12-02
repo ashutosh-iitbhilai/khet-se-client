@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { useFetch } from '@/hooks/useFetch';
 import { uploadService, type DeviceFix, type PhotoCheck, type UploadKind } from '@/services/upload.service';
 import { OPTIMIZED_HOSTS } from '@/lib/imageHosts';
+import { compressImage } from '@/lib/compressImage';
 
 interface ImageListInputProps {
   value: string[];
@@ -122,12 +123,14 @@ export function ImageListInput({ value, onChange, kind, max, onBusyChange, geo }
     const urls: string[] = [];
     // Each photo is kept as soon as it uploads: one failure doesn't lose the others.
     for (const f of picked) {
-      if (f.size > MAX_FILE_MB * 1024 * 1024) {
-        problems.push(`${f.name} is larger than ${MAX_FILE_MB} MB.`);
+      // Camera photos are often 8–20 MB: made smaller first (GPS tag kept), one at a time to spare memory.
+      const small = await compressImage(f);
+      if (small.size > MAX_FILE_MB * 1024 * 1024) {
+        problems.push(`${f.name} is larger than ${MAX_FILE_MB} MB even after making it smaller.`);
         continue;
       }
       try {
-        const u = await uploadService.upload(f, kind);
+        const u = await uploadService.upload(small, kind);
         urls.push(u);
         if (fix) geo?.onDeviceFix?.({ url: u, ...fix });
         void runCheck(u, fix);
