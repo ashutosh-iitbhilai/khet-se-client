@@ -38,6 +38,8 @@ export interface ListingPayload {
   packaging?: string;
   description?: string;
   images?: string[];
+  /** Phone location for photos taken in the app (geotag check). */
+  photoDevice?: import('@/services/upload.service').DeviceFix[];
   organicClaim?: boolean;
   isActive?: boolean;
 }

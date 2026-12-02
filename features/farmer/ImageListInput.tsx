@@ -1,11 +1,11 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import { Camera, ImagePlus, Link2, Loader2, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Camera, CircleAlert, ImagePlus, Link2, Loader2, MapPin, MapPinOff, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useFetch } from '@/hooks/useFetch';
-import { uploadService, type UploadKind } from '@/services/upload.service';
+import { uploadService, type DeviceFix, type PhotoCheck, type UploadKind } from '@/services/upload.service';
 import { OPTIMIZED_HOSTS } from '@/lib/imageHosts';
 
 interface ImageListInputProps {
@@ -15,6 +15,60 @@ interface ImageListInputProps {
   max: number;
   /** Tells the form an upload is running, so it can wait before saving. */
   onBusyChange?: (busy: boolean) => void;
+  /**
+   * Geotag check: after each upload the server says where the photo was taken and, with a farm,
+   * whether that is at the farm. "Take photo" also records the phone's location.
+   */
+  geo?: {
+    farmId?: string | null;
+    /** Checks already stored for the current photos (editing). */
+    initial?: PhotoCheck[];
+    onCheck?: (check: PhotoCheck) => void;
+    onDeviceFix?: (fix: DeviceFix) => void;
+  };
+}
+
+/** The phone's location now (null if refused or unavailable within 10 s). */
+function currentFix(): Promise<{ lat: number; lng: number; accuracyM: number } | null> {
+  if (typeof navigator === 'undefined' || !navigator.geolocation) return Promise.resolve(null);
+  return new Promise((resolve) =>
+    navigator.geolocation.getCurrentPosition(
+      (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, accuracyM: Math.round(p.coords.accuracy) }),
+      () => resolve(null),
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 30_000 },
+    ),
+  );
+}
+
+const km = (m: number) => (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${m} m`);
+
+/** Small label on a photo: where it was taken. */
+function GeoBadge({ check }: { check?: PhotoCheck }) {
+  if (!check) return null;
+  const base = 'absolute inset-x-0 bottom-0 flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold leading-tight text-white';
+  if (check.status === 'at_farm')
+    return (
+      <span className={`${base} bg-leaf/90`} title={check.source === 'device' ? 'By your phone location' : 'From the photo’s GPS'}>
+        <MapPin className="h-3 w-3 shrink-0" aria-hidden /> At farm · {km(check.distanceM ?? 0)}
+      </span>
+    );
+  if (check.status === 'away')
+    return (
+      <span className={`${base} bg-danger/90`}>
+        <CircleAlert className="h-3 w-3 shrink-0" aria-hidden /> {km(check.distanceM ?? 0)} from farm
+      </span>
+    );
+  if (check.lat !== undefined)
+    return (
+      <span className={`${base} bg-soil/80`}>
+        <MapPin className="h-3 w-3 shrink-0" aria-hidden /> Location found
+      </span>
+    );
+  return (
+    <span className={`${base} bg-soil/70`}>
+      <MapPinOff className="h-3 w-3 shrink-0" aria-hidden /> No location
+    </span>
+  );
 }
 
 const MAX_FILE_MB = 8;
@@ -23,7 +77,7 @@ const MAX_FILE_MB = 8;
  * Photo picker. Uploads straight to Cloudinary when the server has it configured;
  * otherwise lets the farmer paste an https image link.
  */
-export function ImageListInput({ value, onChange, kind, max, onBusyChange }: ImageListInputProps) {
+export function ImageListInput({ value, onChange, kind, max, onBusyChange, geo }: ImageListInputProps) {
   const { data: config } = useFetch(['config', 'uploads'], () => uploadService.config());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,9 +86,31 @@ export function ImageListInput({ value, onChange, kind, max, onBusyChange }: Ima
   // Opens the phone camera directly (desktops fall back to choosing a file).
   const cameraRef = useRef<HTMLInputElement>(null);
   const full = value.length >= max;
+  const [checks, setChecks] = useState<Record<string, PhotoCheck>>(() => Object.fromEntries((geo?.initial ?? []).map((c) => [c.url, c])));
+  // Location being fetched for the photo the farmer is taking with the camera.
+  const pendingFix = useRef<Promise<{ lat: number; lng: number; accuracyM: number } | null> | null>(null);
 
-  const addFiles = async (files: FileList | null) => {
+  const runCheck = async (u: string, fix?: { lat: number; lng: number; accuracyM: number } | null) => {
+    if (!geo) return;
+    try {
+      const c = await uploadService.photoCheck({ url: u, farm: geo.farmId ?? undefined, ...(fix ?? {}) });
+      setChecks((prev) => ({ ...prev, [u]: c }));
+      geo.onCheck?.(c);
+    } catch {
+      /* the check is advisory here; the server checks again on save */
+    }
+  };
+  // A different farm chosen: check the photos again against it.
+  useEffect(() => {
+    if (!geo?.farmId) return;
+    for (const u of value) if (checks[u] && checks[u]!.status !== 'no_location') void runCheck(u, checks[u]!.source === 'device' ? { lat: checks[u]!.lat!, lng: checks[u]!.lng!, accuracyM: 0 } : null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [geo?.farmId]);
+
+  const addFiles = async (files: FileList | null, fromCamera = false) => {
     if (!files?.length) return;
+    const fix = fromCamera ? await (pendingFix.current ?? Promise.resolve(null)) : null;
+    pendingFix.current = null;
     setError(null);
     setBusy(true);
     onBusyChange?.(true);
@@ -51,7 +127,10 @@ export function ImageListInput({ value, onChange, kind, max, onBusyChange }: Ima
         continue;
       }
       try {
-        urls.push(await uploadService.upload(f, kind));
+        const u = await uploadService.upload(f, kind);
+        urls.push(u);
+        if (fix) geo?.onDeviceFix?.({ url: u, ...fix });
+        void runCheck(u, fix);
       } catch (err) {
         problems.push(`${f.name}: ${(err as Error).message}`);
       }
@@ -86,7 +165,7 @@ export function ImageListInput({ value, onChange, kind, max, onBusyChange }: Ima
   const pickers = config?.enabled && (
     <>
       <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" onChange={(e) => addFiles(e.target.files)} />
-      <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => addFiles(e.target.files)} />
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => addFiles(e.target.files, true)} />
     </>
   );
 
@@ -99,6 +178,7 @@ export function ImageListInput({ value, onChange, kind, max, onBusyChange }: Ima
             {/* Farmer-supplied URLs can be any host, so a plain <img> is used here. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={src} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" loading="lazy" />
+            {geo && <GeoBadge check={checks[src]} />}
             {i === 0 && <span className="absolute left-0 top-0 bg-leaf px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">Cover</span>}
             <button
               type="button"
@@ -129,7 +209,16 @@ export function ImageListInput({ value, onChange, kind, max, onBusyChange }: Ima
       {!full &&
         (config?.enabled ? (
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" onClick={() => cameraRef.current?.click()} disabled={busy}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                // Ask for the phone's location now, while the camera opens.
+                if (geo) pendingFix.current = currentFix();
+                cameraRef.current?.click();
+              }}
+              disabled={busy}
+            >
               <Camera /> Take photo
             </Button>
             <Button type="button" variant="ghost" onClick={() => fileRef.current?.click()} disabled={busy}>
@@ -160,6 +249,11 @@ export function ImageListInput({ value, onChange, kind, max, onBusyChange }: Ima
           </div>
         ))}
 
+      {geo && Object.values(checks).some((c) => value.includes(c.url) && c.status === 'away') && (
+        <p role="alert" className="text-xs text-danger">
+          A photo was taken away from your farm. Remove it and take the photo at the farm.
+        </p>
+      )}
       <p className="text-xs text-soil-muted">
         {value.length}/{max} photos. The first photo is the cover.
         {config && !config.enabled && ' Direct photo upload is not set up on this server yet.'}

@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { CalendarDays, ChevronRight, CircleAlert, Clock, Leaf, MapPin, Package, Scale, Truck } from 'lucide-react';
+import { Camera, CalendarDays, ChevronRight, CircleAlert, Clock, Leaf, MapPin, Package, Scale, Truck } from 'lucide-react';
 import { Gallery } from '@/components/ui/gallery';
 import { Skeleton } from '@/components/ui/states';
 import { useFetch } from '@/hooks/useFetch';
@@ -136,6 +136,19 @@ export function ListingDetailView({ item }: { item: ListingDetail }) {
               </>
             )}
             {item.batchCode && <Fact icon={Package} label="Harvest batch" value={item.batchCode} />}
+            <Fact
+              icon={Camera}
+              label="Photo"
+              value={
+                item.photoGeo?.verified
+                  ? item.photoGeo.by === 'photo'
+                    ? 'Taken at the farm (GPS checked)'
+                    : 'Taken at the farm (phone location)'
+                  : item.images.length
+                    ? 'Farmer’s photo, location not verified'
+                    : 'Catalogue photo'
+              }
+            />
             <Fact icon={Scale} label="Smallest order" value={`${item.minOrderQty} ${UNIT_LABELS[item.unit]}`} />
             <Fact
               icon={Package}

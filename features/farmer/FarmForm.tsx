@@ -5,7 +5,7 @@ import { useCallback, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Crosshair, Loader2, MapPin } from 'lucide-react';
+import { Camera, Crosshair, Loader2, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -121,6 +121,9 @@ export function FarmForm({ farm, onSaved }: { farm?: Farm; onSaved: (f: Farm) =>
     [setValue, fillAddress],
   );
 
+  // GPS location read from a farm photo the farmer uploaded (to pin the farm from it).
+  const [photoLocation, setPhotoLocation] = useState<LatLng | null>(null);
+
   const useMyLocation = async () => {
     setGeoMsg(null);
     setLocating(true);
@@ -204,6 +207,16 @@ export function FarmForm({ farm, onSaved }: { farm?: Farm; onSaved: (f: Farm) =>
           <MapPin className="h-3.5 w-3.5 text-leaf" />
           {location ? `Pinned at ${location.lat.toFixed(5)}, ${location.lng.toFixed(5)}` : 'No pin yet'}
         </p>
+        {photoLocation && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border border-leaf/40 bg-sprout/50 px-3 py-2 text-xs">
+            <span>
+              A farm photo was taken at {photoLocation.lat.toFixed(5)}, {photoLocation.lng.toFixed(5)}.
+            </span>
+            <Button type="button" size="sm" variant="outline" onClick={() => placePin(photoLocation)}>
+              <Camera /> Use location from photo
+            </Button>
+          </div>
+        )}
         {errors.location && (
           <p role="alert" className="text-xs text-danger">
             {errors.location.message ?? 'Place the pin on your farm'}
@@ -285,10 +298,26 @@ export function FarmForm({ farm, onSaved }: { farm?: Farm; onSaved: (f: Farm) =>
 
       <div className="space-y-2">
         <p className="text-sm font-medium">Farm photos</p>
+        <p className="text-xs text-soil-muted">Take them at the farm: the location in a photo can pin your farm, and our team checks it matches.</p>
         <Controller
           control={control}
           name="images"
-          render={({ field }) => <ImageListInput kind="farm" max={8} value={field.value} onChange={(v) => field.onChange(v)} />}
+          render={({ field }) => (
+            <ImageListInput
+              kind="farm"
+              max={8}
+              value={field.value}
+              onChange={(v) => field.onChange(v)}
+              geo={{
+                farmId: farm?.id ?? null,
+                initial: farm?.photoChecks,
+                // A photo with a GPS tag (not just the phone fix) can pin the farm.
+                onCheck: (c) => {
+                  if (c.source === 'photo' && c.lat !== undefined && c.lng !== undefined) setPhotoLocation({ lat: c.lat, lng: c.lng });
+                },
+              }}
+            />
+          )}
         />
       </div>
 

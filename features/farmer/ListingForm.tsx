@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -16,6 +16,7 @@ import { applyServerErrors } from '@/features/auth/applyServerErrors';
 import { inventoryService, type ListingPayload } from '@/services/farmer.service';
 import { listingService } from '@/services/listing.service';
 import { ImageListInput } from '@/features/farmer/ImageListInput';
+import type { DeviceFix } from '@/services/upload.service';
 import { todayInput, toDateInput, UNIT_LABELS } from '@/lib/labels';
 import { formatINR } from '@/lib/utils';
 import { UNITS, type Farm, type InventoryItem, type Product, type ProductType } from '@/types';
@@ -127,6 +128,12 @@ export function ListingForm({ product, farms, item, onSaved, onDraftSaved, onCan
   const [drafting, setDrafting] = useState(false);
   // Saving while a photo is still uploading would leave that photo out.
   const [uploading, setUploading] = useState(false);
+  // The phone's location for each photo taken in the app (sent so the server can check it).
+  const deviceFixes = useRef<DeviceFix[]>([]);
+  const photoDevice = (urls: string[]) => {
+    const list = deviceFixes.current.filter((d) => urls.includes(d.url));
+    return list.length ? list : undefined;
+  };
 
   /** Keep the offer (price, unit, photos…) without a harvest; it is not shown to customers. */
   const saveDraft = async () => {
@@ -145,6 +152,7 @@ export function ListingForm({ product, farms, item, onSaved, onDraftSaved, onCan
         packaging: v.packaging || undefined,
         description: v.description || undefined,
         images: v.images,
+        photoDevice: photoDevice(v.images),
       });
       onDraftSaved?.(res.id);
     } catch (err) {
@@ -170,6 +178,7 @@ export function ListingForm({ product, farms, item, onSaved, onDraftSaved, onCan
           : { processedDate: v.processedDate, expiryDate: v.expiryDate, packaging: v.packaging || undefined }),
       description: v.description || undefined,
       images: v.images,
+      photoDevice: photoDevice(v.images),
       // On an existing listing these are managed by its batches and its status buttons.
       ...(item ? {} : { organicClaim: organicAllowed && v.organicClaim, isActive: v.isActive }),
     };
@@ -180,7 +189,9 @@ export function ListingForm({ product, farms, item, onSaved, onDraftSaved, onCan
           await inventoryService.update(
             item.id,
             {
-              ...(Object.fromEntries(Object.entries(common).filter(([k]) => dirtyFields[k as keyof Values] || (k === 'packSizeGrams' && dirtyFields.unit))) as typeof common),
+              ...(Object.fromEntries(
+                Object.entries(common).filter(([k]) => dirtyFields[k as keyof Values] || (k === 'packSizeGrams' && dirtyFields.unit) || (k === 'photoDevice' && dirtyFields.images)),
+              ) as typeof common),
               // The stock the farmer saw: the server refuses the new number if orders changed it since.
               ...(dirtyFields.quantityAvailable ? { quantityWas: Number(loaded?.quantityAvailable) } : {}),
             },
@@ -302,9 +313,21 @@ export function ListingForm({ product, farms, item, onSaved, onDraftSaved, onCan
         id="images"
         label="Photos of your produce"
         error={errors.images?.message}
-        hint="Required. Take a clear photo of your own harvest: customers see exactly what they will get."
+        hint="Required. Take the photo at your farm: its location is checked against your farm, and photos taken elsewhere are refused."
       >
-        <Controller control={control} name="images" render={({ field }) => <ImageListInput kind="product" max={6} value={field.value} onChange={field.onChange} onBusyChange={setUploading} />} />
+        <Controller control={control} name="images" render={({ field }) => <ImageListInput
+              kind="product"
+              max={6}
+              value={field.value}
+              onChange={field.onChange}
+              onBusyChange={setUploading}
+              geo={{
+                // The farm the photo must be taken at: the chosen farm, the only farm, or the listing's farm.
+                farmId: item ? (typeof item.farm === 'string' ? item.farm : item.farm.id) : watch('farm') || (farms.length === 1 ? farms[0]!.id : null),
+                initial: item?.photoChecks,
+                onDeviceFix: (fix) => deviceFixes.current.push(fix),
+              }}
+            />} />
       </FormField>
 
       {!item && (

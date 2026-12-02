@@ -66,6 +66,8 @@ export interface Farm {
   location: GeoPoint;
   areaAcres?: number;
   images: string[];
+  /** Where each farm photo was taken vs the pinned location. */
+  photoChecks?: import('@/services/upload.service').PhotoCheck[];
   deliveryRadiusKm: number;
   deliveryAvailable: boolean;
   pickupAvailable: boolean;
@@ -95,6 +97,8 @@ export interface InventoryItem {
   id: string;
   farmer: string;
   farm: { id: string; name: string } | string;
+  /** Where each photo was taken vs the farm (geotag check). */
+  photoChecks?: import('@/services/upload.service').PhotoCheck[];
   product: Pick<Product, 'id' | 'name' | 'localName' | 'slug' | 'image' | 'type' | 'category' | 'defaultUnit'> & {
     shelfLifeDays?: number;
   };
@@ -224,6 +228,7 @@ export interface NearbyListing {
   score: number;
   scoreBreakdown: ScoreBreakdown;
   freshness: number;
+  photoGeo?: { verified: true; by: 'photo' | 'device' } | null;
 }
 
 export interface GeoPageMeta {
@@ -257,6 +262,8 @@ export interface CardListing {
   farm: { id: string; name: string; village?: string; district?: string; pickupAvailable: boolean };
   farmer: FarmerSummary;
   distanceKm: number | null;
+  /** Photos taken at the farm (geotag checked): by the photo's GPS or the phone's location. */
+  photoGeo?: { verified: true; by: 'photo' | 'device' } | null;
 }
 
 export interface PublicFarm {

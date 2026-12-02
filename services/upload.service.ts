@@ -14,7 +14,30 @@ interface SignedParams {
   [param: string]: string | number;
 }
 
+/** Where a photo was taken (from its GPS tag, or the phone's location), and vs the farm. */
+export interface PhotoCheck {
+  url: string;
+  status: 'at_farm' | 'away' | 'no_location';
+  source?: 'photo' | 'device';
+  lat?: number;
+  lng?: number;
+  distanceM?: number;
+  farmName?: string;
+  maxM?: number;
+}
+
+/** The phone's location when a photo was taken in the app. */
+export interface DeviceFix {
+  url: string;
+  lat: number;
+  lng: number;
+  accuracyM?: number;
+}
+
 export const uploadService = {
+  photoCheck: (body: { url: string; farm?: string; lat?: number; lng?: number; accuracyM?: number }) =>
+    api<PhotoCheck>('/uploads/photo-check', { method: 'POST', body }),
+
   config: () => api<{ enabled: boolean }>('/uploads/config'),
 
   /** Signed direct upload to Cloudinary; returns the hosted https URL. */

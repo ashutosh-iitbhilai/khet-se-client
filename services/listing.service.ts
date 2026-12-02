@@ -53,6 +53,8 @@ export interface DraftPayload {
   packaging?: string;
   description?: string;
   images?: string[];
+  /** Phone location for photos taken in the app (geotag check). */
+  photoDevice?: import('@/services/upload.service').DeviceFix[];
 }
 
 const key = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`).replace(/[^A-Za-z0-9_-]/g, '');

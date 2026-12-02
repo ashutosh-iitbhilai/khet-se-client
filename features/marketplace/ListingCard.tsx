@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Leaf, MapPin } from 'lucide-react';
+import { Camera, Leaf, MapPin } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { SafeImage } from '@/components/ui/safe-image';
 import { formatINR } from '@/lib/utils';
@@ -28,6 +28,14 @@ export function ListingCard({ data, href, action }: { data: CardListing; href?: 
       {data.farmer.organicVerified && (
         <span className="absolute left-0 top-0 inline-flex items-center gap-1 bg-leaf px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
           <Leaf className="h-3 w-3" aria-hidden /> Organic
+        </span>
+      )}
+      {data.photoGeo?.verified && (
+        <span
+          className="absolute bottom-0 left-0 inline-flex items-center gap-1 bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-leaf-dark"
+          title="The photo’s location was checked: it was taken at this farm."
+        >
+          <Camera className="h-3 w-3" aria-hidden /> Photo at farm
         </span>
       )}
     </div>
