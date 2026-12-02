@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { ImagePlus, Link2, Loader2, X } from 'lucide-react';
+import { Camera, ImagePlus, Link2, Loader2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useFetch } from '@/hooks/useFetch';
@@ -29,6 +29,8 @@ export function ImageListInput({ value, onChange, kind, max, onBusyChange }: Ima
   const [error, setError] = useState<string | null>(null);
   const [url, setUrl] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
+  // Opens the phone camera directly (desktops fall back to choosing a file).
+  const cameraRef = useRef<HTMLInputElement>(null);
   const full = value.length >= max;
 
   const addFiles = async (files: FileList | null) => {
@@ -59,6 +61,7 @@ export function ImageListInput({ value, onChange, kind, max, onBusyChange }: Ima
     setBusy(false);
     onBusyChange?.(false);
     if (fileRef.current) fileRef.current.value = '';
+    if (cameraRef.current) cameraRef.current.value = '';
   };
 
   const addUrl = () => {
@@ -80,47 +83,59 @@ export function ImageListInput({ value, onChange, kind, max, onBusyChange }: Ima
     setUrl('');
   };
 
+  const pickers = config?.enabled && (
+    <>
+      <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" onChange={(e) => addFiles(e.target.files)} />
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => addFiles(e.target.files)} />
+    </>
+  );
+
   return (
     <div className="space-y-3">
-      {value.length > 0 && (
-        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-          {value.map((src, i) => (
-            <li key={src} className="group relative aspect-square overflow-hidden border border-line bg-sand">
-              {/* Farmer-supplied URLs can be any host, so a plain <img> is used here. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" loading="lazy" />
-              {i === 0 && (
-                <span className="absolute left-0 top-0 bg-leaf px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">Cover</span>
-              )}
-              <button
-                type="button"
-                onClick={() => onChange(value.filter((v) => v !== src))}
-                className="absolute right-1 top-1 bg-white/90 p-1 text-soil hover:text-danger"
-                aria-label={`Remove photo ${i + 1}`}
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {pickers}
+      <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+        {value.map((src, i) => (
+          <li key={src} className="group relative aspect-square overflow-hidden border border-line bg-sand">
+            {/* Farmer-supplied URLs can be any host, so a plain <img> is used here. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={src} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" loading="lazy" />
+            {i === 0 && <span className="absolute left-0 top-0 bg-leaf px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">Cover</span>}
+            <button
+              type="button"
+              onClick={() => onChange(value.filter((v) => v !== src))}
+              className="absolute right-1 top-1 bg-white/90 p-1 text-soil hover:text-danger"
+              aria-label={`Remove photo ${i + 1}`}
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </li>
+        ))}
+        {/* A big tile to click: the main way to add a photo. */}
+        {!full && config?.enabled && (
+          <li>
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              disabled={busy}
+              className="flex aspect-square w-full flex-col items-center justify-center gap-1 border-2 border-dashed border-leaf/50 bg-sprout/40 p-2 text-center text-xs font-medium text-leaf-dark hover:border-leaf hover:bg-sprout"
+            >
+              {busy ? <Loader2 className="h-6 w-6 animate-spin" aria-hidden /> : <ImagePlus className="h-6 w-6" aria-hidden />}
+              {busy ? 'Uploading…' : value.length ? 'Add another photo' : 'Click to add a photo'}
+            </button>
+          </li>
+        )}
+      </ul>
 
       {!full &&
         (config?.enabled ? (
-          <>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              multiple
-              className="hidden"
-              onChange={(e) => addFiles(e.target.files)}
-            />
-            <Button type="button" variant="outline" onClick={() => fileRef.current?.click()} disabled={busy}>
-              {busy ? <Loader2 className="animate-spin" /> : <ImagePlus />}
-              {busy ? 'Uploading…' : 'Add photos'}
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" onClick={() => cameraRef.current?.click()} disabled={busy}>
+              <Camera /> Take photo
             </Button>
-          </>
+            <Button type="button" variant="ghost" onClick={() => fileRef.current?.click()} disabled={busy}>
+              <ImagePlus /> Choose from gallery
+            </Button>
+          </div>
         ) : (
           <div className="flex gap-2">
             <div className="relative flex-1">

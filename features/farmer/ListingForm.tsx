@@ -60,6 +60,8 @@ function schemaFor(type: ProductType, needsFarm: boolean, editing: boolean) {
     }
     if (v.unit === 'packet' && v.packSizeGrams === '')
       ctx.addIssue({ code: 'custom', path: ['packSizeGrams'], message: 'Enter the packet weight' });
+    // Customers see the farmer's own photos, so every product needs at least one.
+    if (v.images.length === 0) ctx.addIssue({ code: 'custom', path: ['images'], message: 'Add at least one photo of your produce' });
   });
 }
 
@@ -296,7 +298,12 @@ export function ListingForm({ product, farms, item, onSaved, onDraftSaved, onCan
         <Textarea id="description" rows={3} placeholder="Variety, taste, how it was grown…" {...register('description')} />
       </FormField>
 
-      <FormField id="images" label="Photos of your produce (optional)" hint="Your own photos help customers trust what they buy. Without one, the catalogue photo is shown.">
+      <FormField
+        id="images"
+        label="Photos of your produce"
+        error={errors.images?.message}
+        hint="Required. Take a clear photo of your own harvest: customers see exactly what they will get."
+      >
         <Controller control={control} name="images" render={({ field }) => <ImageListInput kind="product" max={6} value={field.value} onChange={field.onChange} onBusyChange={setUploading} />} />
       </FormField>
 
