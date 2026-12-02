@@ -13,6 +13,7 @@ const ROLE_NAMES: Record<UserRole, string> = { customer: 'customer', farmer: 'fa
 /**
  * Client-side gate for role dashboards. The API enforces the same rules,
  * so this is about UX (redirect to login), not security.
+ * Admins can open every area: one admin account can also sell and shop.
  */
 export function RequireRole({ role, children }: { role: UserRole; children: ReactNode }) {
   const { user, loading } = useAuth();
@@ -31,7 +32,7 @@ export function RequireRole({ role, children }: { role: UserRole; children: Reac
     );
   }
 
-  if (user.role !== role) {
+  if (user.role !== role && user.role !== 'admin') {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-cream px-6 text-center">
         <Lock className="h-8 w-8 text-leaf" aria-hidden />

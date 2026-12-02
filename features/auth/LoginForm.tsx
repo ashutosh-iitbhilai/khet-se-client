@@ -44,7 +44,7 @@ export function LoginForm() {
     // (a customer who just signed up must not land on the farmer dashboard they were bounced from).
     const home = homeForRole(user.role);
     const area = next?.match(/^\/(farmer|admin|delivery)(\/|$)/)?.[1];
-    const allowed = next?.startsWith('/') && !next.startsWith('//') && (!area || home === `/${area}`);
+    const allowed = next?.startsWith('/') && !next.startsWith('//') && (!area || home === `/${area}` || user.role === 'admin');
     router.push(allowed ? next! : home);
     router.refresh();
   };

@@ -136,8 +136,8 @@ export function CartView() {
             <Button size="lg" className="w-full" disabled={!location || !quote || hasIssues || loading} onClick={goCheckout}>
               {user ? 'Checkout' : 'Log in to checkout'} <ArrowRight />
             </Button>
-            {user && user.role !== 'customer' && (
-              <p className="mt-3 text-xs text-soil-muted">You’re signed in as a {user.role}. Use a customer account to place orders.</p>
+            {user && user.role === 'farmer' && (
+              <p className="mt-3 text-xs text-soil-muted">You’re signed in as a farmer. Use a customer account to place orders.</p>
             )}
           </OrderSummary>
         )}

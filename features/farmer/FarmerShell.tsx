@@ -1,7 +1,8 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Boxes, CheckCheck, ClipboardCheck, Inbox, LayoutDashboard, Package, PlusSquare, Settings, Tractor } from 'lucide-react';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { Boxes, CheckCheck, ClipboardCheck, Inbox, LayoutDashboard, Package, PlusSquare, Settings, Tractor, Shield } from 'lucide-react';
 import { DashboardShell, type NavItem } from '@/components/layout/DashboardShell';
 
 export { PageHeader } from '@/components/layout/DashboardShell';
@@ -22,8 +23,11 @@ const NAV: NavItem[] = [
 const fallback = (pathname: string) => (pathname.startsWith('/farmer/products/') ? '/farmer/products' : undefined);
 
 export function FarmerShell({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  // An admin selling with the same account gets a way back to the admin panel.
+  const nav = user?.role === 'admin' ? [...NAV, { href: '/admin', label: 'Back to admin', icon: Shield }] : NAV;
   return (
-    <DashboardShell label="Farmer" nav={NAV} fallbackActive={fallback}>
+    <DashboardShell label="Farmer" nav={nav} fallbackActive={fallback}>
       {children}
     </DashboardShell>
   );
